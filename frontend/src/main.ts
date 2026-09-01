@@ -87,17 +87,17 @@ router.beforeEach(async (to) => {
   /*
    * 不需要登入的頁面
    */
-  const publicRoutes = [
+  /*const publicRoutes = [
     '/login',
     '/register'
-  ]
+  ]*/
 
 
   /*
    * 邀請加入帳本
    */
-  const isJoinRoute =
-    to.name === 'join-ledger'
+  /*const isJoinRoute =
+    to.name === 'join-ledger'*/
 
 
   /*
