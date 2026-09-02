@@ -273,6 +273,7 @@
               </h2>
 
               <button
+                type="button"
                 class="view-all"
                 @click="goToTransactions"
               >
