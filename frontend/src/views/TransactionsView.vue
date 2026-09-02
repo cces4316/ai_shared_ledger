@@ -631,47 +631,145 @@ export default {
 
     async loadLedger() {
 
-      const {
-        data,
-        error
-      } = await supabase
+      /* ==================================================
+        1. 優先取得目前選擇的帳本
+      ================================================== */
 
-        .from('ledgers')
-
-        .select(`
-          id,
-          name
-        `)
-
-        .eq(
-          'owner_id',
-          this.user.id
+      const currentLedgerId =
+        localStorage.getItem(
+          'currentLedgerId'
         )
 
-        .limit(1)
 
-        .maybeSingle()
+      /* ==================================================
+        2. 如果沒有目前帳本
+      ================================================== */
 
-
-      if (error) {
-        throw error
-      }
-
-
-      if (!data) {
+      if (!currentLedgerId) {
 
         this.ledgerId = null
 
         this.errorMessage =
-          '目前沒有可使用的帳本。'
+          '目前沒有選擇帳本。'
 
         return
 
       }
 
 
+      /* ==================================================
+        3. 確認目前使用者是否可以使用此帳本
+      ================================================== */
+
+      const {
+        data: ledger,
+        error: ledgerError
+      } = await supabase
+
+        .from('ledgers')
+
+        .select(`
+          id,
+          name,
+          owner_id
+        `)
+
+        .eq(
+          'id',
+          currentLedgerId
+        )
+
+        .maybeSingle()
+
+
+      if (ledgerError) {
+        throw ledgerError
+      }
+
+
+      if (!ledger) {
+
+        this.ledgerId = null
+
+        this.errorMessage =
+          '找不到目前的帳本。'
+
+        return
+
+      }
+
+
+      /* ==================================================
+        4. Owner 可以直接使用
+      ================================================== */
+
+      if (
+        ledger.owner_id ===
+        this.user.id
+      ) {
+
+        this.ledgerId =
+          ledger.id
+
+        return
+
+      }
+
+
+      /* ==================================================
+        5. Member / Guest 使用者
+            確認是否為帳本成員
+      ================================================== */
+
+      const {
+        data: membership,
+        error: membershipError
+      } = await supabase
+
+        .from('ledger_members')
+
+        .select(`
+          id,
+          user_id,
+          email
+        `)
+
+        .eq(
+          'ledger_id',
+          currentLedgerId
+        )
+
+        .eq(
+          'user_id',
+          this.user.id
+        )
+
+        .maybeSingle()
+
+
+      if (membershipError) {
+        throw membershipError
+      }
+
+
+      if (!membership) {
+
+        this.ledgerId = null
+
+        this.errorMessage =
+          '你沒有權限查看此帳本。'
+
+        return
+
+      }
+
+
+      /* ==================================================
+        6. 設定目前帳本
+      ================================================== */
+
       this.ledgerId =
-        data.id
+        ledger.id
 
     },
 
