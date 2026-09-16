@@ -1292,12 +1292,13 @@ export default {
     ================================================== */
 
     goToAddTransaction() {
-
       this.$router.push({
-        name: 'add'
+        path: '/add',
+        query: {
+          ledger_id: this.ledgerId
+        }
       })
-
-    },
+    }
 
 
     /* ==================================================
