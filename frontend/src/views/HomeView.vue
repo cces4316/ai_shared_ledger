@@ -1292,10 +1292,15 @@ export default {
     ================================================== */
 
     goToAddTransaction() {
+      if (!this.currentLedger || !this.currentLedger.id) {
+        alert('請先選擇帳本')
+        return
+      }
+
       this.$router.push({
         path: '/add',
         query: {
-          ledger_id: this.ledgerId
+          ledger_id: this.currentLedger.id
         }
       })
     },
