@@ -1292,6 +1292,9 @@ export default {
     ================================================== */
 
     goToAddTransaction() {
+      console.log('currentLedger:', this.currentLedger)
+      console.log('currentLedger.id:', this.currentLedger?.id)
+      
       const ledgerId =
         this.currentLedger?.id ||
         this.ledgerId ||
