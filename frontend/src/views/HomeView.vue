@@ -1292,15 +1292,22 @@ export default {
     ================================================== */
 
     goToAddTransaction() {
-      if (!this.currentLedger || !this.currentLedger.id) {
+      const ledgerId =
+        this.currentLedger?.id ||
+        this.ledgerId ||
+        localStorage.getItem('currentLedgerId')
+
+      if (!ledgerId) {
         alert('請先選擇帳本')
         return
       }
 
+      console.log('前往新增記帳，帳本 ID：', ledgerId)
+
       this.$router.push({
         path: '/add',
         query: {
-          ledger_id: this.currentLedger.id
+          ledger_id: ledgerId
         }
       })
     },
