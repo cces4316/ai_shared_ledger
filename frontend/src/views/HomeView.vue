@@ -870,50 +870,37 @@ export default {
        設定目前帳本
     ================================================== */
 
-    setCurrentLedger(
-      ledger
-    ) {
+    setCurrentLedger(ledger) {
+      console.log('setCurrentLedger 收到的 ledger：', ledger)
+      console.log('收到的 ledger.id：', ledger?.id)
 
-      this.ledgerId =
-        ledger.id
-
-
-      this.currentLedger = {
-
-        id:
-          ledger.id,
-
-        name:
-          ledger.name,
-
-        type:
-          ledger.type ||
-          'personal',
-
-        currency:
-          ledger.currency ||
-          'TWD'
-
+      if (!ledger || !ledger.id) {
+        console.error('錯誤：ledger 沒有 id')
+        return
       }
 
+      this.ledgerId = ledger.id
 
-      /*
-       * 儲存目前帳本
-       */
+      this.currentLedger = {
+        id: ledger.id,
+        name: ledger.name,
+        type: ledger.type || 'personal',
+        currency: ledger.currency || 'TWD'
+      }
 
       localStorage.setItem(
         'currentLedgerId',
         ledger.id
       )
 
-
       localStorage.setItem(
         'currentLedgerName',
         ledger.name
       )
 
+      console.log('設定後 currentLedger：', this.currentLedger)
+      console.log('設定後 currentLedger.id：', this.currentLedger.id)
     },
-
 
     /* ==================================================
        取得交易資料
