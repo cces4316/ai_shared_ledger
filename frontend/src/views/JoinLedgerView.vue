@@ -72,7 +72,7 @@
         </h2>
 
         <p class="ledger-name">
-          {{ ledgerName || '共同帳本' }}
+          {{ ledgerName || '分帳帳本' }}
         </p>
 
 
@@ -169,7 +169,7 @@
         </p>
 
         <p class="success-ledger-name">
-          {{ ledgerName || '共同帳本' }}
+          {{ ledgerName || '分帳帳本' }}
         </p>
 
         <button
@@ -426,7 +426,7 @@ export default {
 
         this.ledgerName =
           invitation.ledger_name ||
-          '共同帳本'
+          '分帳帳本'
 
 
       } catch (error) {

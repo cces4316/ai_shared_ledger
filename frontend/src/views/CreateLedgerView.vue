@@ -76,16 +76,12 @@
               個人帳本
             </option>
 
-            <option value="shared">
-              共同帳本
+            <option value="split">
+              分帳帳本
             </option>
 
             <option value="family">
               家庭帳本
-            </option>
-
-            <option value="travel">
-              旅遊帳本
             </option>
 
           </select>
@@ -170,7 +166,7 @@ export default {
 
         name: '',
 
-        type: 'travel',
+        type: 'split',
 
         currency: 'TWD'
 

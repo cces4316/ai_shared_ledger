@@ -1241,16 +1241,6 @@ export default {
     getLedgerIcon(
       type
     ) {
-
-      if (
-        type === 'travel'
-      ) {
-
-        return '✈️'
-
-      }
-
-
       if (
         type === 'family'
       ) {
@@ -1261,7 +1251,7 @@ export default {
 
 
       if (
-        type === 'shared'
+        type === 'split'
       ) {
 
         return '👥'

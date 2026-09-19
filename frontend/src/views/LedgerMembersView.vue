@@ -1089,15 +1089,11 @@ export default {
     // ==================================================
     getLedgerIcon(type) {
 
-      if (type === 'travel') {
-        return '✈️'
-      }
-
       if (type === 'family') {
         return '🏠'
       }
 
-      if (type === 'shared') {
+      if (type === 'split') {
         return '👥'
       }
 
@@ -1110,16 +1106,13 @@ export default {
     // ==================================================
     getLedgerTypeName(type) {
 
-      if (type === 'travel') {
-        return '旅遊帳本'
-      }
 
       if (type === 'family') {
         return '家庭帳本'
       }
 
-      if (type === 'shared') {
-        return '共同帳本'
+      if (type === 'split') {
+        return '分帳帳本'
       }
 
       return '個人帳本'

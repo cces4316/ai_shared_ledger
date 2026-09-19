@@ -1393,7 +1393,7 @@ export default {
 
       const amount = Number(this.form.amount)
 
-      if (!amount || amount <= 0) {
+      if (amount==='' || amount < 0) {
         this.errorMessage =
           '請輸入正確的金額。'
         return

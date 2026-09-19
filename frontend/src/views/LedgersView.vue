@@ -91,16 +91,12 @@
                 個人帳本
               </option>
 
-              <option value="shared">
-                共同帳本
+              <option value="split">
+                分帳帳本
               </option>
 
               <option value="family">
                 家庭帳本
-              </option>
-
-              <option value="travel">
-                旅遊帳本
               </option>
 
             </select>
@@ -298,7 +294,7 @@ export default {
 
         name: '',
 
-        type: 'travel',
+        type: 'split',
 
         currency: 'TWD'
 
@@ -542,7 +538,7 @@ export default {
          * 建立成功後
          * 回到預設值
          */
-        this.form.type = 'travel'
+        this.form.type = 'split'
 
         this.form.currency = 'TWD'
 
@@ -643,17 +639,13 @@ export default {
 
     getLedgerIcon(type) {
 
-      if (type === 'travel') {
-        return '✈️'
-      }
-
 
       if (type === 'family') {
         return '🏠'
       }
 
 
-      if (type === 'shared') {
+      if (type === 'split') {
         return '👥'
       }
 
@@ -669,18 +661,14 @@ export default {
 
     getLedgerTypeName(type) {
 
-      if (type === 'travel') {
-        return '旅遊帳本'
-      }
-
 
       if (type === 'family') {
         return '家庭帳本'
       }
 
 
-      if (type === 'shared') {
-        return '共同帳本'
+      if (type === 'split') {
+        return '分帳帳本'
       }
 
 
