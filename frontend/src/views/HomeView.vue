@@ -225,7 +225,7 @@
                 class="action-card"
                 @click="currentLedger.type === 'split'
                   ? goToSettlement()
-                  : showComingSoon('報表功能')"
+                  : goToReport()"
               >
                 <span class="action-icon">
                   {{ currentLedger.type === 'split' ? '💸' : '📊' }}
@@ -1354,6 +1354,41 @@ export default {
       })
 
     },
+
+    /* ==================================================
+      前往報表
+    ================================================== */
+
+    goToReport() {
+
+  const ledgerId =
+    this.currentLedger.id ||
+    this.ledgerId ||
+    localStorage.getItem(
+      'currentLedgerId'
+    )
+
+
+  if (!ledgerId) {
+
+    alert('請先選擇帳本')
+
+    return
+
+  }
+
+
+  this.$router.push({
+
+    path: '/report',
+
+    query: {
+      ledger_id: ledgerId
+    }
+
+  })
+
+},
 
     /* ==================================================
        尚未完成的功能
