@@ -13,7 +13,9 @@ import TransactionsView from './views/TransactionsView.vue'
 import CreateLedgerView from './views/CreateLedgerView.vue'
 import LedgersView from './views/LedgersView.vue'
 import LedgerMembersView from './views/LedgerMembersView.vue'
+import SettlementView from './views/SettlementView.vue'
 import './assets/main.css'
+
 
 
 import './style.css'
@@ -65,6 +67,11 @@ const router = createRouter({
       path: '/ledger-members',
       name: 'ledger-members',
       component: LedgerMembersView,
+    },
+    {
+      path: '/settlement',
+      name: 'settlement',
+      component: SettlementView
     },
     {
       path: '/join/:token',

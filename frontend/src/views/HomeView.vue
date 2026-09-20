@@ -220,22 +220,20 @@
                 <span class="action-icon">👥</span>
                 <span>帳本成員</span>
               </button>
-
-
-              <!-- 查看報表 -->
+              <!-- 查看報表 / 結算 -->
               <button
                 class="action-card"
-                @click="showComingSoon('報表功能')"
+                @click="currentLedger.type === 'split'
+                  ? goToSettlement()
+                  : showComingSoon('報表功能')"
               >
-
                 <span class="action-icon">
-                  📊
+                  {{ currentLedger.type === 'split' ? '💸' : '📊' }}
                 </span>
 
                 <span>
-                  查看報表
+                  {{ currentLedger.type === 'split' ? '結算' : '查看報表' }}
                 </span>
-
               </button>
 
 
@@ -1329,6 +1327,33 @@ export default {
 
     },
 
+
+    /* ==================================================
+      前往結算
+    ================================================== */
+    goToSettlement() {
+
+      const ledgerId =
+        this.currentLedger.id ||
+        this.ledgerId ||
+        localStorage.getItem('currentLedgerId')
+
+      if (!ledgerId) {
+
+        alert('請先選擇帳本')
+
+        return
+
+      }
+
+      this.$router.push({
+        path: '/settlement',
+        query: {
+          ledger_id: ledgerId
+        }
+      })
+
+    },
 
     /* ==================================================
        尚未完成的功能

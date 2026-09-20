@@ -115,43 +115,11 @@
         </div>
 
         <!--
-          以下為多人帳本功能
-          個人帳本不顯示
+          ============================
+          分帳帳本 / 家庭帳本
+          付款功能
+          ============================
         -->
-
-        <!-- 付款人 -->
-        <div
-          v-if="
-            ledgerType !== 'personal' &&
-            form.type === 'expense'
-          "
-          class="field"
-        >
-          <label for="payer">付款人</label>
-
-          <select
-            id="payer"
-            v-model="form.payer_id"
-            :disabled="form.is_multi_payment"
-          >
-            <option value="">不指定</option>
-
-            <option
-              v-for="member in registeredMembers"
-              :key="`payer-${member.id}`"
-              :value="member.id"
-            >
-              {{ member.display_name }}
-            </option>
-          </select>
-
-          <small
-            v-if="form.is_multi_payment"
-            class="field-hint"
-          >
-            多人付款時，付款人會記錄在「多人付款」中。
-          </small>
-        </div>
 
         <!-- 單人付款 / 多人付款 -->
         <div
@@ -182,7 +150,75 @@
           </div>
         </div>
 
+        <!-- ============================ -->
+        <!-- 單人付款 -->
+        <!-- ============================ -->
+        <div
+          v-if="
+            ledgerType !== 'personal' &&
+            form.type === 'expense' &&
+            !form.is_multi_payment
+          "
+          class="multi-payment-section"
+        >
+          <div class="multi-payment-header">
+            <div class="multi-payment-title">
+              付款人
+            </div>
+
+            <div class="multi-payment-description">
+              選擇實際支付這筆費用的成員。
+            </div>
+          </div>
+
+          <div
+            v-if="members.length === 0"
+            class="no-members"
+          >
+            目前沒有帳本成員。
+          </div>
+
+          <div
+            v-for="member in members"
+            :key="`single-payer-${member.id}`"
+            class="member-payment"
+          >
+            <label class="member-radio">
+              <input
+                v-model="form.payer_id"
+                type="radio"
+                name="single-payer"
+                :value="member.id"
+              />
+
+              <span class="member-name">
+                {{ member.display_name }}
+
+                <span
+                  v-if="member.role === 'viewer'"
+                  class="member-role"
+                >
+                  訪客
+                </span>
+              </span>
+            </label>
+
+            <strong class="single-payment-amount">
+              ${{ formatAmount(form.amount) }}
+            </strong>
+          </div>
+
+          <div
+            v-if="form.amount && !form.payer_id"
+            class="payment-warning"
+          >
+            請選擇一位付款人。
+          </div>
+        </div>
+
+        <!-- ============================ -->
         <!-- 多人付款 -->
+        <!-- ============================ -->
         <div
           v-if="
             ledgerType !== 'personal' &&
@@ -251,12 +287,16 @@
           <div class="payment-summary">
             <div class="payment-summary-row">
               <span>交易總額</span>
-              <strong>${{ formatAmount(form.amount) }}</strong>
+              <strong>
+                ${{ formatAmount(form.amount) }}
+              </strong>
             </div>
 
             <div class="payment-summary-row">
               <span>已分配付款</span>
-              <strong>${{ formatAmount(totalPaymentAmount) }}</strong>
+              <strong>
+                ${{ formatAmount(totalPaymentAmount) }}
+              </strong>
             </div>
 
             <div
@@ -308,7 +348,9 @@
           </div>
         </div>
 
+        <!-- ============================ -->
         <!-- 分帳方式 -->
+        <!-- ============================ -->
         <div
           v-if="
             ledgerType !== 'personal' &&
@@ -345,7 +387,9 @@
           </div>
         </div>
 
+        <!-- ============================ -->
         <!-- 平均分帳 -->
+        <!-- ============================ -->
         <div
           v-if="
             ledgerType !== 'personal' &&
@@ -405,12 +449,16 @@
           <div class="payment-summary">
             <div class="payment-summary-row">
               <span>分帳人數</span>
-              <strong>{{ selectedSplitMembers.length }} 人</strong>
+              <strong>
+                {{ selectedSplitMembers.length }} 人
+              </strong>
             </div>
 
             <div class="payment-summary-row">
               <span>每人負擔</span>
-              <strong>${{ formatAmount(equalSplitAmount) }}</strong>
+              <strong>
+                ${{ formatAmount(equalSplitAmount) }}
+              </strong>
             </div>
 
             <div
@@ -454,7 +502,9 @@
           </div>
         </div>
 
+        <!-- ============================ -->
         <!-- 自訂分帳 -->
+        <!-- ============================ -->
         <div
           v-if="
             ledgerType !== 'personal' &&
@@ -522,12 +572,16 @@
           <div class="payment-summary">
             <div class="payment-summary-row">
               <span>交易總額</span>
-              <strong>${{ formatAmount(form.amount) }}</strong>
+              <strong>
+                ${{ formatAmount(form.amount) }}
+              </strong>
             </div>
 
             <div class="payment-summary-row">
               <span>已分帳</span>
-              <strong>${{ formatAmount(totalSplitAmount) }}</strong>
+              <strong>
+                ${{ formatAmount(totalSplitAmount) }}
+              </strong>
             </div>
 
             <div
@@ -666,9 +720,18 @@ export default {
         amount: '',
         category_id: '',
         transaction_date: this.getToday(),
+
+        /*
+         * payer_id 現在統一儲存：
+         * ledger_members.id
+         *
+         * 這是畫面目前選擇的付款人。
+         */
         payer_id: '',
+
         payment_method_id: '',
         note: '',
+
         is_multi_payment: false,
         split_type: 'none'
       },
@@ -680,39 +743,51 @@ export default {
   },
 
   computed: {
-    registeredMembers() {
-      return this.members.filter(member => member.user_id)
-    },
-
+    /*
+     * 所有付款人與分帳成員
+     * 都直接使用 ledger_members。
+     */
     totalPaymentAmount() {
-      return this.members.reduce((total, member) => {
-        if (!member.selected) {
-          return total
-        }
+      return this.members.reduce(
+        (total, member) => {
+          if (!member.selected) {
+            return total
+          }
 
-        return total + (Number(member.paid_amount) || 0)
-      }, 0)
+          return (
+            total +
+            (Number(member.paid_amount) || 0)
+          )
+        },
+        0
+      )
     },
 
     paymentDifference() {
-      const amount = Number(this.form.amount) || 0
+      const amount =
+        Number(this.form.amount) || 0
 
       return Number(
         (
-          amount - this.totalPaymentAmount
+          amount -
+          this.totalPaymentAmount
         ).toFixed(2)
       )
     },
 
     selectedSplitMembers() {
       return this.members.filter(
-        member => member.split_selected === true
+        member =>
+          member.split_selected === true
       )
     },
 
     equalSplitAmount() {
-      const amount = Number(this.form.amount) || 0
-      const count = this.selectedSplitMembers.length
+      const amount =
+        Number(this.form.amount) || 0
+
+      const count =
+        this.selectedSplitMembers.length
 
       if (!count) {
         return 0
@@ -724,49 +799,74 @@ export default {
     },
 
     totalSplitAmount() {
-      return this.members.reduce((total, member) => {
-        if (!member.split_selected) {
-          return total
-        }
-
-        return total + (Number(member.split_amount) || 0)
-      }, 0)
-    },
-
-    actualSplitTotal() {
       if (this.form.split_type === 'equal') {
         return Number(
-          (
-            this.equalSplitAmount *
-            this.selectedSplitMembers.length
+          this.selectedSplitMembers.reduce(
+            (total, member) => {
+              return (
+                total +
+                this.getEqualAmountForMember(
+                  member
+                )
+              )
+            },
+            0
           ).toFixed(2)
         )
       }
 
-      if (this.form.split_type === 'custom') {
-        return Number(
-          this.totalSplitAmount.toFixed(2)
-        )
-      }
+      return Number(
+        this.members.reduce(
+          (total, member) => {
+            if (!member.split_selected) {
+              return total
+            }
 
-      return 0
+            return (
+              total +
+              (Number(
+                member.split_amount
+              ) || 0)
+            )
+          },
+          0
+        ).toFixed(2)
+      )
     },
 
     splitDifference() {
-      const amount = Number(this.form.amount) || 0
+      const amount =
+        Number(this.form.amount) || 0
+
       let splitAmount = 0
 
       if (this.form.split_type === 'equal') {
         splitAmount =
-          this.equalSplitAmount *
-          this.selectedSplitMembers.length
+          this.selectedSplitMembers.reduce(
+            (total, member) => {
+              return (
+                total +
+                this.getEqualAmountForMember(
+                  member
+                )
+              )
+            },
+            0
+          )
       }
-      else if (this.form.split_type === 'custom') {
-        splitAmount = this.totalSplitAmount
+
+      else if (
+        this.form.split_type === 'custom'
+      ) {
+        splitAmount =
+          this.totalSplitAmount
       }
 
       return Number(
-        (amount - splitAmount).toFixed(2)
+        (
+          amount -
+          splitAmount
+        ).toFixed(2)
       )
     }
   },
@@ -798,7 +898,9 @@ export default {
           return
         }
 
-        await this.loadLedger(data.user.id)
+        await this.loadLedger(
+          data.user.id
+        )
 
         await Promise.all([
           this.loadCategories(),
@@ -806,15 +908,24 @@ export default {
           this.loadPaymentMethods()
         ])
 
-        const editId = this.$route.query.edit
+        const editId =
+          this.$route.query.edit
 
         if (editId) {
           this.isEditMode = true
           this.transactionId = editId
 
-          await this.loadTransaction(editId)
-          await this.loadTransactionPayments(editId)
-          await this.loadTransactionSplits(editId)
+          await this.loadTransaction(
+            editId
+          )
+
+          await this.loadTransactionPayments(
+            editId
+          )
+
+          await this.loadTransactionSplits(
+            editId
+          )
         }
       }
       catch (error) {
@@ -835,22 +946,27 @@ export default {
     getToday() {
       const today = new Date()
 
-      const year = today.getFullYear()
+      const year =
+        today.getFullYear()
 
-      const month = String(
-        today.getMonth() + 1
-      ).padStart(2, '0')
+      const month =
+        String(
+          today.getMonth() + 1
+        ).padStart(2, '0')
 
-      const day = String(
-        today.getDate()
-      ).padStart(2, '0')
+      const day =
+        String(
+          today.getDate()
+        ).padStart(2, '0')
 
       return `${year}-${month}-${day}`
     },
 
     async loadLedger(userId) {
       let currentLedgerId =
-        localStorage.getItem('currentLedgerId')
+        localStorage.getItem(
+          'currentLedgerId'
+        )
 
       /*
        * 如果沒有目前帳本，
@@ -872,7 +988,8 @@ export default {
         }
 
         if (memberData) {
-          currentLedgerId = memberData.ledger_id
+          currentLedgerId =
+            memberData.ledger_id
 
           localStorage.setItem(
             'currentLedgerId',
@@ -883,7 +1000,7 @@ export default {
 
       /*
        * 如果仍然沒有帳本，
-       * 尋找目前使用者擁有的個人帳本。
+       * 尋找目前使用者擁有的帳本。
        */
       if (!currentLedgerId) {
         const {
@@ -910,7 +1027,8 @@ export default {
         }
 
         if (ownerLedger) {
-          currentLedgerId = ownerLedger.id
+          currentLedgerId =
+            ownerLedger.id
 
           localStorage.setItem(
             'currentLedgerId',
@@ -950,15 +1068,12 @@ export default {
         )
       }
 
-      /*
-       * 儲存帳本 ID 與帳本類型。
-       */
       this.ledgerId = ledger.id
-      this.ledgerType = ledger.type || 'personal'
+      this.ledgerType =
+        ledger.type || 'personal'
 
       /*
-       * 帳本擁有者可以直接使用自己的帳本。
-       * 其他使用者則需要確認是否為成員。
+       * 確認使用者是否可以使用此帳本。
        */
       if (ledger.owner_id !== userId) {
         const {
@@ -987,9 +1102,11 @@ export default {
       }
 
       /*
-       * 個人帳本不使用付款人與分帳功能。
+       * 個人帳本不使用付款與分帳功能。
        */
-      if (this.ledgerType === 'personal') {
+      if (
+        this.ledgerType === 'personal'
+      ) {
         this.form.payer_id = ''
         this.form.is_multi_payment = false
         this.form.split_type = 'none'
@@ -1037,24 +1154,40 @@ export default {
         throw error
       }
 
-      this.members = (data || [])
-        .filter(member => !!member.id)
-        .map(member => ({
-          id: member.id,
-          user_id: member.user_id || null,
-          display_name:
-            member.display_name ||
-            member.email ||
-            '未命名使用者',
-          email: member.email || '',
-          role: member.role || 'member',
+      this.members =
+        (data || [])
+          .filter(
+            member => !!member.id
+          )
+          .map(member => ({
+            id: member.id,
 
-          selected: false,
-          paid_amount: '',
+            user_id:
+              member.user_id || null,
 
-          split_selected: false,
-          split_amount: ''
-        }))
+            display_name:
+              member.display_name ||
+              member.email ||
+              '未命名使用者',
+
+            email:
+              member.email || '',
+
+            role:
+              member.role || 'member',
+
+            /*
+             * 多人付款
+             */
+            selected: false,
+            paid_amount: '',
+
+            /*
+             * 分帳
+             */
+            split_selected: false,
+            split_amount: ''
+          }))
     },
 
     async loadPaymentMethods() {
@@ -1073,10 +1206,13 @@ export default {
         throw error
       }
 
-      this.paymentMethods = data || []
+      this.paymentMethods =
+        data || []
     },
 
-    async loadTransaction(transactionId) {
+    async loadTransaction(
+      transactionId
+    ) {
       const {
         data,
         error
@@ -1108,39 +1244,73 @@ export default {
         )
       }
 
-      this.form.type = data.type || 'expense'
-      this.form.title = data.title || ''
-      this.form.amount = data.amount || ''
-      this.form.category_id = data.category_id || ''
+      this.form.type =
+        data.type || 'expense'
+
+      this.form.title =
+        data.title || ''
+
+      this.form.amount =
+        data.amount || ''
+
+      this.form.category_id =
+        data.category_id || ''
+
       this.form.transaction_date =
-        data.transaction_date || this.getToday()
+        data.transaction_date ||
+        this.getToday()
 
       /*
-       * transactions.payer_id 儲存的是 auth.users.id。
-       * 畫面下拉選單使用的是 ledger_members.id，
-       * 因此編輯時需要轉換回 member.id。
+       * 舊資料：
+       *
+       * transactions.payer_id
+       * =
+       * auth.users.id
+       *
+       * 轉換成畫面使用的
+       * ledger_members.id。
        */
-      const payerMember = this.members.find(
-        member => member.user_id === data.payer_id
-      )
+      const payerMember =
+        this.members.find(
+          member =>
+            member.user_id ===
+            data.payer_id
+        )
 
-      this.form.payer_id = payerMember
-        ? payerMember.id
-        : ''
+      this.form.payer_id =
+        payerMember
+          ? payerMember.id
+          : ''
 
       this.form.payment_method_id =
         data.payment_method_id || ''
 
-      this.form.note = data.note || ''
+      this.form.note =
+        data.note || ''
 
-      if (this.ledgerType === 'personal') {
+      if (
+        this.ledgerType === 'personal'
+      ) {
         this.form.payer_id = ''
         this.form.is_multi_payment = false
         this.form.split_type = 'none'
       }
     },
 
-    async loadTransactionPayments(transactionId) {
+    /*
+     * ============================
+     * 載入付款資料
+     * ============================
+     *
+     * 單人：
+     * 1 筆 transaction_payments
+     *
+     * 多人：
+     * 2 筆以上 transaction_payments
+     */
+    async loadTransactionPayments(
+      transactionId
+    ) {
       const {
         data,
         error
@@ -1150,47 +1320,144 @@ export default {
           member_id,
           paid_amount
         `)
-        .eq('transaction_id', transactionId)
+        .eq(
+          'transaction_id',
+          transactionId
+        )
 
       if (error) {
         throw error
       }
 
-      const payments = data || []
+      const payments =
+        data || []
 
+      if (
+        this.ledgerType ===
+        'personal'
+      ) {
+        this.form.is_multi_payment =
+          false
+
+        return
+      }
+
+      /*
+       * 沒有 payment row：
+       * 可能是舊資料。
+       *
+       * 保留 loadTransaction()
+       * 從 transactions.payer_id
+       * 載入的付款人。
+       */
       if (payments.length === 0) {
-        this.form.is_multi_payment = false
+        this.form.is_multi_payment =
+          false
+
         return
       }
 
-      if (this.ledgerType === 'personal') {
-        this.form.is_multi_payment = false
+      /*
+       * ============================
+       * 單人付款
+       * ============================
+       */
+      if (payments.length === 1) {
+        const payment =
+          payments[0]
+
+        this.form.is_multi_payment =
+          false
+
+        this.form.payer_id =
+          payment.member_id
+
+        /*
+         * 確保多人付款的 checkbox
+         * 不會殘留。
+         */
+        this.members =
+          this.members.map(
+            member => ({
+              ...member,
+              selected: false,
+              paid_amount: ''
+            })
+          )
+
         return
       }
 
-      this.form.is_multi_payment = true
+      /*
+       * ============================
+       * 多人付款
+       * ============================
+       */
+      this.form.is_multi_payment =
+        true
+
+      this.form.payer_id = ''
 
       const paymentMap = {}
 
       payments.forEach(payment => {
-        paymentMap[payment.member_id] =
-          Number(payment.paid_amount)
+        paymentMap[
+          payment.member_id
+        ] =
+          Number(
+            payment.paid_amount
+          )
       })
 
-      this.members = this.members.map(member => {
-        if (paymentMap[member.id] !== undefined) {
-          return {
-            ...member,
-            selected: true,
-            paid_amount: paymentMap[member.id]
+      this.members =
+        this.members.map(
+          member => {
+
+            if (
+              paymentMap[
+                member.id
+              ] !== undefined
+            ) {
+              return {
+                ...member,
+
+                selected: true,
+
+                paid_amount:
+                  paymentMap[
+                    member.id
+                  ]
+              }
+            }
+
+            return {
+              ...member,
+
+              selected: false,
+
+              paid_amount: ''
+            }
           }
-        }
-
-        return member
-      })
+        )
     },
 
-    async loadTransactionSplits(transactionId) {
+    /*
+     * ============================
+     * 載入分帳資料
+     * ============================
+     *
+     * 因為現在「不分帳」
+     * 也會建立 transaction_splits，
+     * 所以不能單純用：
+     *
+     * splits.length > 0
+     * = 有分帳
+     *
+     * 必須進一步判斷。
+     */
+    async loadTransactionSplits(
+      transactionId
+    ) {
       const {
         data,
         error
@@ -1200,175 +1467,431 @@ export default {
           member_id,
           owed_amount
         `)
-        .eq('transaction_id', transactionId)
+        .eq(
+          'transaction_id',
+          transactionId
+        )
 
       if (error) {
         throw error
       }
 
-      const splits = data || []
+      const splits =
+        data || []
 
-      if (splits.length === 0) {
-        this.form.split_type = 'none'
+      if (
+        this.ledgerType ===
+        'personal'
+      ) {
+        this.form.split_type =
+          'none'
+
         return
       }
 
-      if (this.ledgerType === 'personal') {
-        this.form.split_type = 'none'
+      if (splits.length === 0) {
+        this.form.split_type =
+          'none'
+
         return
       }
 
       const splitMap = {}
 
       splits.forEach(split => {
-        splitMap[split.member_id] =
-          Number(split.owed_amount)
+        splitMap[
+          split.member_id
+        ] =
+          Number(
+            split.owed_amount
+          )
       })
 
-      this.form.split_type = 'custom'
+      /*
+       * 先把分帳成員載入。
+       */
+      this.members =
+        this.members.map(
+          member => {
 
-      const total = Number(this.form.amount) || 0
+            if (
+              splitMap[
+                member.id
+              ] !== undefined
+            ) {
+              return {
+                ...member,
 
-      const expected = Number(
-        (total / splits.length).toFixed(2)
-      )
+                split_selected:
+                  true,
 
-      const isEqual = splits.every(
-        split =>
-          Number(split.owed_amount) === expected
-      )
+                split_amount:
+                  splitMap[
+                    member.id
+                  ]
+              }
+            }
 
-      if (isEqual) {
-        this.form.split_type = 'equal'
+            return {
+              ...member,
+
+              split_selected:
+                false,
+
+              split_amount: ''
+            }
+          }
+        )
+
+      const total =
+        Number(
+          this.form.amount
+        ) || 0
+
+      /*
+       * ============================
+       * 判斷「不分帳」
+       * ============================
+       *
+       * 單人付款：
+       * payer = owed 全額
+       *
+       * 多人付款：
+       * 每個人 owed = paid
+       */
+      if (
+        !this.form.is_multi_payment
+      ) {
+        if (
+          splits.length === 1 &&
+          this.form.payer_id ===
+            splits[0].member_id &&
+          Number(
+            splits[0].owed_amount
+          ) === total
+        ) {
+          this.form.split_type =
+            'none'
+
+          return
+        }
+      }
+      else {
+        const paymentMap = {}
+
+        this.members.forEach(
+          member => {
+            if (
+              member.selected
+            ) {
+              paymentMap[
+                member.id
+              ] =
+                Number(
+                  member.paid_amount
+                ) || 0
+            }
+          }
+        )
+
+        const isNoSplit =
+          splits.every(
+            split => {
+
+              const paid =
+                paymentMap[
+                  split.member_id
+                ]
+
+              const owed =
+                Number(
+                  split.owed_amount
+                )
+
+              return (
+                paid !== undefined &&
+                Math.abs(
+                  paid - owed
+                ) < 0.01
+              )
+            }
+          )
+
+        if (isNoSplit) {
+          this.form.split_type =
+            'none'
+
+          return
+        }
       }
 
-      this.members = this.members.map(member => {
-        if (splitMap[member.id] !== undefined) {
-          return {
-            ...member,
-            split_selected: true,
-            split_amount: splitMap[member.id]
-          }
-        }
+      /*
+       * ============================
+       * 判斷平均分帳
+       * ============================
+       *
+       * 使用實際 getEqualAmountForMember()
+       * 避免 100 / 3 的小數誤差。
+       */
+      if (
+        splits.length > 0
+      ) {
+        const selectedMembers =
+          this.members.filter(
+            member =>
+              splitMap[
+                member.id
+              ] !== undefined
+          )
 
-        return member
-      })
+        const expectedAmounts =
+          selectedMembers.map(
+            member =>
+              this.getEqualAmountForMember(
+                member
+              )
+          )
+
+        const actualAmounts =
+          selectedMembers.map(
+            member =>
+              Number(
+                splitMap[
+                  member.id
+                ]
+              )
+          )
+
+        const isEqual =
+          expectedAmounts.length ===
+            actualAmounts.length &&
+          expectedAmounts.every(
+            (amount, index) =>
+              Math.abs(
+                amount -
+                actualAmounts[index]
+              ) < 0.01
+          )
+
+        if (isEqual) {
+          this.form.split_type =
+            'equal'
+
+          return
+        }
+      }
+
+      /*
+       * 其他情況 = 自訂分帳
+       */
+      this.form.split_type =
+        'custom'
     },
 
-    changeTransactionType(type) {
+    changeTransactionType(
+      type
+    ) {
       this.form.type = type
 
       if (type === 'income') {
         this.form.payer_id = ''
-        this.form.is_multi_payment = false
-        this.form.split_type = 'none'
+        this.form.is_multi_payment =
+          false
+
+        this.form.split_type =
+          'none'
 
         this.clearPaymentAndSplitState()
       }
     },
 
     clearPaymentAndSplitState() {
-      this.members.forEach(member => {
-        member.selected = false
-        member.paid_amount = ''
+      this.members.forEach(
+        member => {
+          member.selected =
+            false
 
-        member.split_selected = false
-        member.split_amount = ''
-      })
+          member.paid_amount =
+            ''
+
+          member.split_selected =
+            false
+
+          member.split_amount =
+            ''
+        }
+      )
     },
 
-    setMultiPayment(value) {
-      this.form.is_multi_payment = value
+    /*
+     * 切換：
+     *
+     * 單人付款
+     * ↕
+     * 多人付款
+     */
+    setMultiPayment(
+      value
+    ) {
+      this.form.is_multi_payment =
+        value
 
+      /*
+       * 切換成單人付款
+       */
       if (!value) {
-        this.members.forEach(member => {
-          member.selected = false
-          member.paid_amount = ''
-        })
+        this.members.forEach(
+          member => {
+            member.selected =
+              false
+
+            member.paid_amount =
+              ''
+          }
+        )
+
+        return
       }
-      else {
-        this.form.payer_id = ''
-      }
+
+      /*
+       * 切換成多人付款
+       */
+      this.form.payer_id = ''
     },
 
-    setSplitType(type) {
-      this.form.split_type = type
+    setSplitType(
+      type
+    ) {
+      this.form.split_type =
+        type
 
-      this.members.forEach(member => {
-        member.split_selected = false
-        member.split_amount = ''
-      })
+      this.members.forEach(
+        member => {
+          member.split_selected =
+            false
+
+          member.split_amount =
+            ''
+        }
+      )
     },
 
-    handleMemberChange(member) {
+    handleMemberChange(
+      member
+    ) {
       if (!member.selected) {
-        member.paid_amount = ''
+        member.paid_amount =
+          ''
+
         return
       }
 
       if (
-        member.paid_amount === '' ||
-        member.paid_amount === null
+        member.paid_amount ===
+          '' ||
+        member.paid_amount ===
+          null
       ) {
-        member.paid_amount = 0
+        member.paid_amount =
+          0
       }
     },
 
-    getEqualAmountForMember(member) {
-      const selected = this.selectedSplitMembers
+    /*
+     * 平均分帳：
+     *
+     * 最後一人補差額。
+     *
+     * 例如：
+     * 100 / 3
+     *
+     * 33.33
+     * 33.33
+     * 33.34
+     */
+    getEqualAmountForMember(
+      member
+    ) {
+      const selected =
+        this.selectedSplitMembers
 
-      const index = selected.findIndex(
-        item => item.id === member.id
-      )
+      const index =
+        selected.findIndex(
+          item =>
+            item.id ===
+            member.id
+        )
 
       if (index === -1) {
         return 0
       }
 
-      const amount = Number(this.form.amount) || 0
-      const count = selected.length
+      const amount =
+        Number(
+          this.form.amount
+        ) || 0
+
+      const count =
+        selected.length
 
       if (!count) {
         return 0
       }
 
-      /*
-       * 最後一人補差額，避免 100 / 3
-       * 產生 33.33 + 33.33 + 33.33 = 99.99。
-       */
-      if (index === count - 1) {
-        const base = Number(
-          (amount / count).toFixed(2)
+      const base =
+        Number(
+          (
+            amount /
+            count
+          ).toFixed(2)
         )
 
+      /*
+       * 最後一人補差額。
+       */
+      if (
+        index ===
+        count - 1
+      ) {
         const previousTotal =
-          base * (count - 1)
+          base *
+          (count - 1)
 
         return Number(
-          (amount - previousTotal).toFixed(2)
+          (
+            amount -
+            previousTotal
+          ).toFixed(2)
         )
       }
 
-      return Number(
-        (amount / count).toFixed(2)
-      )
+      return base
     },
 
     /*
-     * 將畫面上的 ledger_members.id
-     * 轉換成 transactions.payer_id 所需的 auth.users.id。
+     * 將 ledger_members.id
+     * 轉換成 auth.users.id。
+     *
+     * 目前仍保留 transactions.payer_id，
+     * 主要作為相容性資料。
      */
     getPayerUserId() {
       if (!this.form.payer_id) {
         return null
       }
 
-      const member = this.members.find(
-        item => item.id === this.form.payer_id
-      )
+      const member =
+        this.members.find(
+          item =>
+            item.id ===
+            this.form.payer_id
+        )
 
       return member
-        ? (member.user_id || null)
+        ? (
+            member.user_id ||
+            null
+          )
         : null
     },
 
@@ -1382,59 +1905,134 @@ export default {
       if (!this.ledgerId) {
         this.errorMessage =
           '找不到可使用的帳本。'
+
         return
       }
 
       if (!this.form.title) {
         this.errorMessage =
           '請輸入項目名稱。'
+
         return
       }
 
-      const amount = Number(this.form.amount)
-
-      if (amount==='' || amount < 0) {
-        this.errorMessage =
-          '請輸入正確的金額。'
-        return
-      }
-
-      if (!this.form.transaction_date) {
-        this.errorMessage =
-          '請選擇日期。'
-        return
-      }
-
-      /*
-       * 個人帳本強制關閉多人付款與分帳。
-       */
-      if (this.ledgerType === 'personal') {
-        this.form.payer_id = ''
-        this.form.is_multi_payment = false
-        this.form.split_type = 'none'
-      }
-
-      /*
-       * 多人付款驗證
-       */
-      if (
-        this.ledgerType !== 'personal' &&
-        this.form.type === 'expense' &&
-        this.form.is_multi_payment
-      ) {
-        const selectedMembers = this.members.filter(
-          member => member.selected
+      const amount =
+        Number(
+          this.form.amount
         )
 
-        if (selectedMembers.length === 0) {
+      /*
+       * 修正原本：
+       *
+       * amount === ''
+       *
+       * amount 已經是 Number，
+       * 因此這個判斷永遠不會成立。
+       */
+      if (
+        !this.form.amount ||
+        !Number.isFinite(amount) ||
+        amount <= 0
+      ) {
+        this.errorMessage =
+          '請輸入正確的金額。'
+
+        return
+      }
+
+      if (
+        !this.form.transaction_date
+      ) {
+        this.errorMessage =
+          '請選擇日期。'
+
+        return
+      }
+
+      /*
+       * 個人帳本：
+       * 關閉付款與分帳功能。
+       */
+      if (
+        this.ledgerType ===
+        'personal'
+      ) {
+        this.form.payer_id = ''
+        this.form.is_multi_payment =
+          false
+
+        this.form.split_type =
+          'none'
+      }
+
+      /*
+       * ============================
+       * 單人付款驗證
+       * ============================
+       */
+      if (
+        this.ledgerType !==
+          'personal' &&
+        this.form.type ===
+          'expense' &&
+        !this.form.is_multi_payment
+      ) {
+        if (!this.form.payer_id) {
+          this.errorMessage =
+            '請選擇付款人。'
+
+          return
+        }
+      }
+
+      /*
+       * ============================
+       * 多人付款驗證
+       * ============================
+       */
+      if (
+        this.ledgerType !==
+          'personal' &&
+        this.form.type ===
+          'expense' &&
+        this.form.is_multi_payment
+      ) {
+        const selectedMembers =
+          this.members.filter(
+            member =>
+              member.selected
+          )
+
+        if (
+          selectedMembers.length ===
+          0
+        ) {
           this.errorMessage =
             '請至少選擇一位付款人。'
+
           return
         }
 
-        if (this.paymentDifference !== 0) {
+        /*
+         * 多人付款必須至少兩人。
+         */
+        if (
+          selectedMembers.length <
+          2
+        ) {
           this.errorMessage =
-            this.paymentDifference > 0
+            '多人付款至少需要選擇兩位付款人。'
+
+          return
+        }
+
+        if (
+          this.paymentDifference !==
+          0
+        ) {
+          this.errorMessage =
+            this.paymentDifference >
+            0
               ? `付款金額尚差 $${this.formatAmount(this.paymentDifference)}`
               : `付款金額超過交易總額 $${this.formatAmount(Math.abs(this.paymentDifference))}`
 
@@ -1443,26 +2041,112 @@ export default {
       }
 
       /*
+       * ============================
        * 分帳驗證
+       * ============================
        */
       if (
-        this.ledgerType !== 'personal' &&
-        this.form.type === 'expense' &&
-        this.form.split_type !== 'none'
+        this.ledgerType ===
+          'split' &&
+        this.form.type ===
+          'expense'
       ) {
-        if (this.selectedSplitMembers.length === 0) {
-          this.errorMessage =
-            '請至少選擇一位分帳成員。'
-          return
+        /*
+         * 不分帳
+         */
+        if (
+          this.form.split_type ===
+          'none'
+        ) {
+          /*
+           * 單人付款：
+           * 付款人就是負擔者。
+           */
+          if (
+            !this.form.is_multi_payment
+          ) {
+            if (
+              !this.form.payer_id
+            ) {
+              this.errorMessage =
+                '請選擇付款人。'
+
+              return
+            }
+          }
+
+          /*
+           * 多人付款：
+           * 每個人付多少就負擔多少。
+           */
+          else {
+            const selectedMembers =
+              this.members.filter(
+                member =>
+                  member.selected
+              )
+
+            if (
+              selectedMembers.length ===
+              0
+            ) {
+              this.errorMessage =
+                '請至少選擇一位付款人。'
+
+              return
+            }
+
+            if (
+              selectedMembers.length <
+              2
+            ) {
+              this.errorMessage =
+                '多人付款至少需要選擇兩位付款人。'
+
+              return
+            }
+
+            if (
+              this.paymentDifference !==
+              0
+            ) {
+              this.errorMessage =
+                this.paymentDifference >
+                0
+                  ? `付款金額尚差 $${this.formatAmount(this.paymentDifference)}`
+                  : `付款金額超過交易總額 $${this.formatAmount(Math.abs(this.paymentDifference))}`
+
+              return
+            }
+          }
         }
 
-        if (this.splitDifference !== 0) {
-          this.errorMessage =
-            this.splitDifference > 0
-              ? `分帳金額尚差 $${this.formatAmount(this.splitDifference)}`
-              : `分帳金額超過交易總額 $${this.formatAmount(Math.abs(this.splitDifference))}`
+        /*
+         * 平均分帳 / 自訂分帳
+         */
+        else {
+          if (
+            this.selectedSplitMembers
+              .length === 0
+          ) {
+            this.errorMessage =
+              '請至少選擇一位分帳成員。'
 
-          return
+            return
+          }
+
+          if (
+            this.splitDifference !==
+            0
+          ) {
+            this.errorMessage =
+              this.splitDifference >
+              0
+                ? `分帳金額尚差 $${this.formatAmount(this.splitDifference)}`
+                : `分帳金額超過交易總額 $${this.formatAmount(Math.abs(this.splitDifference))}`
+
+            return
+          }
         }
       }
 
@@ -1478,7 +2162,8 @@ export default {
           throw userError
         }
 
-        const user = userData.user
+        const user =
+          userData.user
 
         if (!user) {
           this.$router.push({
@@ -1489,31 +2174,59 @@ export default {
         }
 
         /*
-         * 個人帳本不寫入付款人。
-         * 多人帳本的單人付款才使用 payer_id。
+         * transactions.payer_id
+         *
+         * 單人付款時仍寫入，
+         * 方便相容既有資料。
+         *
+         * 真正的付款資料，
+         * 則統一由 transaction_payments
+         * 管理。
          */
         const payerUserId =
-          this.ledgerType !== 'personal' &&
-          this.form.type === 'expense' &&
+          this.ledgerType !==
+            'personal' &&
+          this.form.type ===
+            'expense' &&
           !this.form.is_multi_payment
             ? this.getPayerUserId()
             : null
 
         const transactionData = {
-          ledger_id: this.ledgerId,
-          type: this.form.type,
+          ledger_id:
+            this.ledgerId,
+
+          type:
+            this.form.type,
+
           amount,
-          category_id: this.form.category_id || null,
-          title: this.form.title,
-          transaction_date: this.form.transaction_date,
-          payer_id: payerUserId,
+
+          category_id:
+            this.form.category_id ||
+            null,
+
+          title:
+            this.form.title,
+
+          transaction_date:
+            this.form.transaction_date,
+
+          payer_id:
+            payerUserId,
+
           payment_method_id:
-            this.form.payment_method_id || null,
-          note: this.form.note || null
+            this.form.payment_method_id ||
+            null,
+
+          note:
+            this.form.note ||
+            null
         }
 
         /*
+         * ============================
          * 編輯交易
+         * ============================
          */
         if (
           this.isEditMode &&
@@ -1523,15 +2236,26 @@ export default {
             error
           } = await supabase
             .from('transactions')
-            .update(transactionData)
-            .eq('id', this.transactionId)
-            .eq('ledger_id', this.ledgerId)
+            .update(
+              transactionData
+            )
+            .eq(
+              'id',
+              this.transactionId
+            )
+            .eq(
+              'ledger_id',
+              this.ledgerId
+            )
 
           if (error) {
             throw error
           }
 
-          if (this.ledgerType !== 'personal') {
+          if (
+            this.ledgerType !==
+            'personal'
+          ) {
             await this.saveTransactionPayments(
               this.transactionId
             )
@@ -1558,16 +2282,22 @@ export default {
         }
 
         /*
+         * ============================
          * 新增交易
+         * ============================
          */
-        transactionData.created_by = user.id
+        transactionData.created_by =
+          user.id
 
         const {
-          data: insertedTransaction,
+          data:
+            insertedTransaction,
           error
         } = await supabase
           .from('transactions')
-          .insert(transactionData)
+          .insert(
+            transactionData
+          )
           .select('id')
           .single()
 
@@ -1575,7 +2305,10 @@ export default {
           throw error
         }
 
-        if (this.ledgerType !== 'personal') {
+        if (
+          this.ledgerType !==
+          'personal'
+        ) {
           await this.saveTransactionPayments(
             insertedTransaction.id
           )
@@ -1604,34 +2337,27 @@ export default {
       }
     },
 
-    async deleteTransactionPayments(transactionId) {
-      const {
-        error
-      } = await supabase
-        .from('transaction_payments')
-        .delete()
-        .eq('transaction_id', transactionId)
-
-      if (error) {
-        throw error
-      }
-    },
-
-    async deleteTransactionSplits(transactionId) {
-      const {
-        error
-      } = await supabase
-        .from('transaction_splits')
-        .delete()
-        .eq('transaction_id', transactionId)
-
-      if (error) {
-        throw error
-      }
-    },
-
-    async saveTransactionPayments(transactionId) {
-      if (this.form.type !== 'expense') {
+    /*
+     * ============================
+     * 儲存實際付款
+     * ============================
+     *
+     * 單人付款：
+     * transaction_payments 1 筆
+     *
+     * 多人付款：
+     * transaction_payments 多筆
+     *
+     * member_id 統一使用
+     * ledger_members.id
+     */
+    async saveTransactionPayments(
+      transactionId
+    ) {
+      if (
+        this.form.type !==
+        'expense'
+      ) {
         return
       }
 
@@ -1639,104 +2365,379 @@ export default {
         transactionId
       )
 
-      if (!this.form.is_multi_payment) {
-        return
-      }
+      let paymentRows = []
 
-      const selectedMembers = this.members.filter(
-        member =>
-          member.selected &&
-          member.id &&
-          Number(member.paid_amount) > 0
-      )
+      /*
+       * ============================
+       * 單人付款
+       * ============================
+       */
+      if (
+        !this.form.is_multi_payment
+      ) {
+        if (!this.form.payer_id) {
+          throw new Error(
+            '請選擇付款人。'
+          )
+        }
 
-      if (selectedMembers.length === 0) {
-        throw new Error(
-          '沒有有效的付款人資料。'
-        )
-      }
+        const payerMember =
+          this.members.find(
+            member =>
+              member.id ===
+              this.form.payer_id
+          )
 
-      const paymentRows = selectedMembers.map(
-        member => ({
-          transaction_id: transactionId,
-          member_id: member.id,
-          paid_amount: Number(member.paid_amount)
+        if (!payerMember) {
+          throw new Error(
+            '找不到付款人資料。'
+          )
+        }
+
+        paymentRows.push({
+          transaction_id:
+            transactionId,
+
+          member_id:
+            payerMember.id,
+
+          paid_amount:
+            Number(
+              this.form.amount
+            )
         })
-      )
+      }
+
+      /*
+       * ============================
+       * 多人付款
+       * ============================
+       */
+      else {
+        const selectedMembers =
+          this.members.filter(
+            member =>
+              member.selected &&
+              member.id &&
+              Number(
+                member.paid_amount
+              ) > 0
+          )
+
+        if (
+          selectedMembers.length ===
+          0
+        ) {
+          throw new Error(
+            '沒有有效的付款人資料。'
+          )
+        }
+
+        if (
+          selectedMembers.length <
+          2
+        ) {
+          throw new Error(
+            '多人付款至少需要兩位付款人。'
+          )
+        }
+
+        paymentRows =
+          selectedMembers.map(
+            member => ({
+              transaction_id:
+                transactionId,
+
+              member_id:
+                member.id,
+
+              paid_amount:
+                Number(
+                  member.paid_amount
+                )
+            })
+          )
+      }
 
       const {
         error
       } = await supabase
-        .from('transaction_payments')
-        .insert(paymentRows)
+        .from(
+          'transaction_payments'
+        )
+        .insert(
+          paymentRows
+        )
 
       if (error) {
         throw error
       }
     },
 
-    async saveTransactionSplits(transactionId) {
+    /*
+     * ============================
+     * 儲存分帳
+     * ============================
+     */
+    async saveTransactionSplits(
+      transactionId
+    ) {
       await this.deleteTransactionSplits(
         transactionId
       )
 
-      if (this.form.type !== 'expense') {
+      if (
+        this.form.type !==
+        'expense'
+      ) {
         return
       }
 
-      if (this.form.split_type === 'none') {
-        return
-      }
+      /*
+       * ============================
+       * 不分帳
+       * ============================
+       *
+       * 單人付款：
+       *
+       * Jack paid 1000
+       * Jack owed 1000
+       *
+       * 多人付款：
+       *
+       * Jack paid 600 → owed 600
+       * Alice paid 400 → owed 400
+       */
+      if (
+        this.form.split_type ===
+        'none'
+      ) {
+        let splitRows = []
 
-      const selectedMembers = this.members.filter(
-        member => member.split_selected === true
-      )
-
-      if (selectedMembers.length === 0) {
-        return
-      }
-
-      const splitRows = selectedMembers.map(
-        member => {
-          let owedAmount = 0
-
-          if (this.form.split_type === 'equal') {
-            owedAmount =
-              this.getEqualAmountForMember(member)
-          }
-          else if (this.form.split_type === 'custom') {
-            owedAmount =
-              Number(member.split_amount) || 0
-          }
-
-          if (!member.id) {
+        /*
+         * 單人付款
+         */
+        if (
+          !this.form.is_multi_payment
+        ) {
+          if (!this.form.payer_id) {
             throw new Error(
-              `分帳成員「${member.display_name || '未命名使用者'}」沒有有效的 member ID。`
+              '請選擇付款人。'
             )
           }
 
-          return {
-            transaction_id: transactionId,
-            member_id: member.id,
-            owed_amount: Number(
-              owedAmount.toFixed(2)
+          const payerMember =
+            this.members.find(
+              member =>
+                member.id ===
+                this.form.payer_id
+            )
+
+          if (!payerMember) {
+            throw new Error(
+              '找不到付款人資料。'
             )
           }
+
+          splitRows.push({
+            transaction_id:
+              transactionId,
+
+            member_id:
+              payerMember.id,
+
+            owed_amount:
+              Number(
+                this.form.amount
+              )
+          })
         }
-      )
+
+        /*
+         * 多人付款
+         */
+        else {
+          const selectedMembers =
+            this.members.filter(
+              member =>
+                member.selected &&
+                member.id &&
+                Number(
+                  member.paid_amount
+                ) > 0
+            )
+
+          if (
+            selectedMembers.length ===
+            0
+          ) {
+            throw new Error(
+              '沒有有效的付款人資料。'
+            )
+          }
+
+          splitRows =
+            selectedMembers.map(
+              member => ({
+                transaction_id:
+                  transactionId,
+
+                member_id:
+                  member.id,
+
+                owed_amount:
+                  Number(
+                    member.paid_amount
+                  )
+              })
+            )
+        }
+
+        const {
+          error
+        } = await supabase
+          .from(
+            'transaction_splits'
+          )
+          .insert(
+            splitRows
+          )
+
+        if (error) {
+          throw error
+        }
+
+        return
+      }
+
+      /*
+       * ============================
+       * 平均分帳 / 自訂分帳
+       * ============================
+       */
+      const selectedMembers =
+        this.members.filter(
+          member =>
+            member.split_selected ===
+            true
+        )
+
+      if (
+        selectedMembers.length ===
+        0
+      ) {
+        throw new Error(
+          '請至少選擇一位分帳成員。'
+        )
+      }
+
+      const splitRows =
+        selectedMembers.map(
+          member => {
+            let owedAmount = 0
+
+            if (
+              this.form.split_type ===
+              'equal'
+            ) {
+              owedAmount =
+                this.getEqualAmountForMember(
+                  member
+                )
+            }
+
+            else if (
+              this.form.split_type ===
+              'custom'
+            ) {
+              owedAmount =
+                Number(
+                  member.split_amount
+                ) || 0
+            }
+
+            if (!member.id) {
+              throw new Error(
+                `分帳成員「${
+                  member.display_name ||
+                  '未命名使用者'
+                }」沒有有效的 member ID。`
+              )
+            }
+
+            return {
+              transaction_id:
+                transactionId,
+
+              member_id:
+                member.id,
+
+              owed_amount:
+                Number(
+                  owedAmount.toFixed(2)
+                )
+            }
+          }
+        )
 
       const {
         error
       } = await supabase
-        .from('transaction_splits')
-        .insert(splitRows)
+        .from(
+          'transaction_splits'
+        )
+        .insert(
+          splitRows
+        )
 
       if (error) {
         throw error
       }
     },
 
-    formatAmount(amount) {
+    async deleteTransactionPayments(
+      transactionId
+    ) {
+      const {
+        error
+      } = await supabase
+        .from(
+          'transaction_payments'
+        )
+        .delete()
+        .eq(
+          'transaction_id',
+          transactionId
+        )
+
+      if (error) {
+        throw error
+      }
+    },
+
+    async deleteTransactionSplits(
+      transactionId
+    ) {
+      const {
+        error
+      } = await supabase
+        .from(
+          'transaction_splits'
+        )
+        .delete()
+        .eq(
+          'transaction_id',
+          transactionId
+        )
+
+      if (error) {
+        throw error
+      }
+    },
+
+    formatAmount(
+      amount
+    ) {
       return Number(
         amount || 0
       ).toLocaleString(
@@ -1837,7 +2838,8 @@ export default {
 .type-switch button.active {
   background: white;
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
 .field {
@@ -1856,11 +2858,6 @@ export default {
 .field small {
   color: #9ca3af;
   font-weight: 400;
-}
-
-.field-hint {
-  color: #9ca3af;
-  font-size: 12px;
 }
 
 .field input,
@@ -1882,12 +2879,9 @@ export default {
 .field select:focus,
 .field textarea:focus {
   border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-}
-
-.field select:disabled {
-  background: #f3f4f6;
-  color: #9ca3af;
+  box-shadow:
+    0 0 0 3px
+    rgba(37, 99, 235, 0.1);
 }
 
 .field textarea {
@@ -1919,7 +2913,9 @@ export default {
 
 .amount-input:focus-within {
   border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  box-shadow:
+    0 0 0 3px
+    rgba(37, 99, 235, 0.1);
 }
 
 .payment-type,
@@ -1933,7 +2929,8 @@ export default {
 }
 
 .split-type {
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns:
+    1fr 1fr 1fr;
 }
 
 .payment-type button,
@@ -2000,18 +2997,46 @@ export default {
   border-bottom: none;
 }
 
+/* ============================ */
+/* 單人付款 Radio */
+/* ============================ */
+
+.member-radio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  cursor: pointer;
+  flex: 1;
+}
+
+.member-radio input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  cursor: pointer;
+  accent-color: #2563eb;
+}
+
+/* ============================ */
+/* 多人付款 Checkbox */
+/* ============================ */
+
 .member-check {
   display: flex;
   align-items: center;
   gap: 10px;
   margin: 0;
   cursor: pointer;
+  flex: 1;
 }
 
 .member-check input {
   width: 18px;
   height: 18px;
+  margin: 0;
   cursor: pointer;
+  accent-color: #2563eb;
 }
 
 .member-name {
@@ -2027,6 +3052,12 @@ export default {
   background: #f3f4f6;
   color: #6b7280;
   font-size: 11px;
+}
+
+.single-payment-amount {
+  color: #111827;
+  font-size: 15px;
+  white-space: nowrap;
 }
 
 .member-amount {
@@ -2177,4 +3208,5 @@ export default {
     font-size: 12px;
   }
 }
+
 </style>
