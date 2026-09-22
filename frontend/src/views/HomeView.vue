@@ -240,7 +240,7 @@
               <!-- AI 分析 -->
               <button
                 class="action-card"
-                @click="showComingSoon('AI 分析')"
+                @click="goToAIAssistant"
               >
 
                 <span class="action-icon">
@@ -1361,34 +1361,60 @@ export default {
 
     goToReport() {
 
-  const ledgerId =
-    this.currentLedger.id ||
-    this.ledgerId ||
-    localStorage.getItem(
-      'currentLedgerId'
-    )
+      const ledgerId =
+        this.currentLedger.id ||
+        this.ledgerId ||
+        localStorage.getItem(
+          'currentLedgerId'
+        )
 
 
-  if (!ledgerId) {
+      if (!ledgerId) {
 
-    alert('請先選擇帳本')
+        alert('請先選擇帳本')
 
-    return
+        return
 
-  }
+      }
 
 
-  this.$router.push({
+      this.$router.push({
 
-    path: '/report',
+        path: '/report',
 
-    query: {
-      ledger_id: ledgerId
-    }
+        query: {
+          ledger_id: ledgerId
+        }
 
-  })
+      })
 
-},
+    },
+
+
+    /* ==================================================
+      前往AI助手
+    ================================================== */
+
+    goToAIAssistant() {
+      const ledgerId =
+        this.currentLedger.id ||
+        this.ledgerId ||
+        localStorage.getItem('currentLedgerId')
+
+      if (!ledgerId) {
+        alert('請先選擇帳本')
+        return
+      }
+
+      this.$router.push({
+        path: '/ai-assistant',
+        query: {
+          ledger_id: ledgerId
+        }
+      })
+    },
+
+
 
     /* ==================================================
        尚未完成的功能

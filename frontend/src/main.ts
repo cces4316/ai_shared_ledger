@@ -15,6 +15,7 @@ import LedgersView from './views/LedgersView.vue'
 import LedgerMembersView from './views/LedgerMembersView.vue'
 import SettlementView from './views/SettlementView.vue'
 import ReportView from './views/ReportView.vue'
+import AIAssistantView from './views/AIAssistantView.vue'
 import './assets/main.css'
 
 
@@ -78,6 +79,11 @@ const router = createRouter({
       path: '/report',
       name: 'report',
       component: ReportView
+    },
+    {
+      path: '/ai-assistant',
+      name: 'ai-assistant',
+      component: AIAssistantView
     },
     {
       path: '/join/:token',
