@@ -2,7 +2,8 @@ from ai_tools import (
     get_monthly_expense_summary,
     get_monthly_income_expense_summary,
     get_monthly_comparison,
-    get_transaction_query
+    get_transaction_query,
+    get_category_analysis
 )
 
 
@@ -16,7 +17,10 @@ TOOLS = {
         get_monthly_comparison,
 
     "transaction_query":
-        get_transaction_query
+        get_transaction_query,
+
+    "category_analysis":
+        get_category_analysis
 }
 
 
@@ -38,6 +42,39 @@ TOOL_DEFINITIONS = [
                 "month": {
                     "type": "integer",
                     "description": "要查詢的月份，1 到 12"
+                }
+            },
+            "required": [],
+            "additionalProperties": False
+        }
+    },
+    {
+        "type": "function",
+        "name": "category_analysis",
+        "description": (
+            "分析指定月份的支出分類。"
+            "可以取得總支出、各分類支出金額、"
+            "各分類占比，以及支出最高的分類。"
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "year": {
+                    "type": "integer",
+                    "description": (
+                        "分析年份。"
+                        "例如 2026。"
+                        "如果使用者沒有指定年份，"
+                        "則不要提供此參數。"
+                    )
+                },
+                "month": {
+                    "type": "integer",
+                    "description": (
+                        "分析月份，範圍 1 到 12。"
+                        "如果使用者沒有指定月份，"
+                        "則不要提供此參數。"
+                    )
                 }
             },
             "required": [],

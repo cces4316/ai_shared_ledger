@@ -87,6 +87,162 @@ def get_monthly_expense_summary(
         ]
     }
 
+def get_category_analysis(
+    ledger_id: str,
+    year: int | None = None,
+    month: int | None = None
+):
+    """
+    分析指定月份的支出分類。
+
+    回傳：
+    - 該月份總支出
+    - 各分類支出金額
+    - 各分類占比
+    - 最高支出分類
+    """
+
+    from datetime import date
+
+    # =========================
+    # 1. 決定查詢月份
+    # =========================
+
+    today = date.today()
+
+    if year is None:
+        year = today.year
+
+    if month is None:
+        month = today.month
+
+    current_month = f"{year:04d}-{month:02d}"
+
+    # =========================
+    # 2. 從 Supabase 取得支出
+    # =========================
+
+    response = (
+        supabase
+        .table("transactions")
+        .select("""
+            amount,
+            transaction_date,
+            category:categories(
+                id,
+                name
+            )
+        """)
+        .eq("ledger_id", ledger_id)
+        .eq("type", "expense")
+        .execute()
+    )
+
+    transactions = response.data or []
+
+    # =========================
+    # 3. 篩選指定月份
+    # =========================
+
+    monthly_transactions = [
+        transaction
+        for transaction in transactions
+        if transaction.get("transaction_date", "").startswith(
+            current_month
+        )
+    ]
+
+    # =========================
+    # 4. 計算分類金額
+    # =========================
+
+    category_totals = {}
+
+    for transaction in monthly_transactions:
+
+        category_data = transaction.get("category") or {}
+
+        category_name = (
+            category_data.get("name")
+            or "其他"
+        )
+
+        amount = float(
+            transaction.get("amount") or 0
+        )
+
+        category_totals[category_name] = (
+            category_totals.get(category_name, 0)
+            + amount
+        )
+
+    # =========================
+    # 5. 計算總支出
+    # =========================
+
+    total_expense = sum(
+        category_totals.values()
+    )
+
+    # =========================
+    # 6. 整理分類分析
+    # =========================
+
+    categories = []
+
+    for category, amount in sorted(
+        category_totals.items(),
+        key=lambda item: item[1],
+        reverse=True
+    ):
+
+        if total_expense > 0:
+            percentage = (
+                amount / total_expense * 100
+            )
+        else:
+            percentage = 0
+
+        categories.append(
+            {
+                "category": category,
+                "amount": round(amount, 2),
+                "percentage": round(
+                    percentage,
+                    2
+                )
+            }
+        )
+
+    # =========================
+    # 7. 找出最高支出分類
+    # =========================
+
+    if categories:
+
+        top_category = categories[0]
+
+    else:
+
+        top_category = None
+
+    # =========================
+    # 8. 回傳結果
+    # =========================
+
+    return {
+        "month": current_month,
+        "total_expense": round(
+            total_expense,
+            2
+        ),
+        "category_count": len(
+            categories
+        ),
+        "top_category": top_category,
+        "categories": categories
+    }
+
 #取得指定帳本當月份的收入、支出與結餘
 def get_monthly_income_expense_summary(ledger_id: str):
     """

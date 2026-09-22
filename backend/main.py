@@ -14,7 +14,8 @@ from ai_agent import (
 
 from ai_tools import (
     get_monthly_comparison,
-    get_transaction_query
+    get_transaction_query,
+    get_category_analysis
 )
 
 
@@ -182,24 +183,23 @@ def ask_ai(data: AIQuestion):
         ========================================
 
         1. 月份支出
-        如果使用者詢問某月份的：
-        - 支出
-        - 支出分類
-        - 花費最多的類別
-        - 各類別花多少
+
+        如果使用者只詢問某月份的：
+        - 總支出
+        - 一共花多少錢
+        - 這個月花了多少
 
         請使用 monthly_expense 工具。
 
-        如果使用者指定年份與月份，
-        請將 year 和 month 傳給工具。
+        如果使用者詢問：
+        - 各分類花多少
+        - 哪個分類花最多
+        - 支出分類分布
+        - 各分類占比
+        - 支出主要集中在哪些分類
 
-        例如：
-        「我 2026 年 8 月花了多少錢？」
-        應使用：
-        monthly_expense
-        year = 2026
-        month = 8
-
+        不要使用 monthly_expense，
+        請使用 category_analysis 工具。
 
         2. 月收入支出
         如果使用者詢問：
@@ -351,6 +351,24 @@ def ask_ai(data: AIQuestion):
         如果使用者沒有指定收入或支出：
 
         不要提供 transaction_type。
+
+        5. 分類分析
+
+        如果使用者詢問：
+        - 各分類花多少
+        - 哪個分類花最多
+        - 支出分類分布
+        - 各分類占比
+        - 支出主要集中在哪些分類
+        - 幫我分析支出分類
+
+        請使用 category_analysis 工具。
+
+        如果使用者指定年份與月份，
+        請將 year 和 month 傳給工具。
+
+        如果使用者沒有指定月份，
+        則分析目前月份。
 
         ========================================
         回答方式
@@ -595,6 +613,34 @@ def monthly_comparison(ledger_id: str):
         print(
             traceback.format_exc()
         )
+
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
+
+@app.get("/api/ai/category-analysis")
+def category_analysis(
+    ledger_id: str,
+    year: int | None = None,
+    month: int | None = None
+):
+    try:
+        result = get_category_analysis(
+            ledger_id=ledger_id,
+            year=year,
+            month=month
+        )
+
+        return {
+            "success": True,
+            "data": result
+        }
+
+    except Exception as e:
+        import traceback
+
+        print(traceback.format_exc())
 
         raise HTTPException(
             status_code=500,
