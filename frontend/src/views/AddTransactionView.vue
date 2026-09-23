@@ -1121,9 +1121,12 @@ export default {
         .from('categories')
         .select(`
           id,
-          name
+          name,
+          type
         `)
-        .order('name')
+        .eq('type', this.form.type)
+        .eq('is_active', true)
+        .order('sort_order', { ascending: true })
 
       if (error) {
         throw error
@@ -1688,18 +1691,20 @@ export default {
         'custom'
     },
 
-    changeTransactionType(
-      type
-    ) {
+    changeTransactionType(type) {
       this.form.type = type
+
+      // 切換收入 / 支出時，清除原本選擇的分類
+      this.form.category_id = ''
+
+      // 重新載入對應類型的分類
+      this.loadCategories()
 
       if (type === 'income') {
         this.form.payer_id = ''
-        this.form.is_multi_payment =
-          false
+        this.form.is_multi_payment = false
 
-        this.form.split_type =
-          'none'
+        this.form.split_type = 'none'
 
         this.clearPaymentAndSplitState()
       }

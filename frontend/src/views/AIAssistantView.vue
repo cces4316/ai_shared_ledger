@@ -678,7 +678,7 @@ export default {
       try {
 
         const response = await fetch(
-          'http://127.0.0.1:8000/api/ai/ask',
+          'https://ai-shared-ledger.onrender.com/api/ai/ask',
           {
             method: 'POST',
 

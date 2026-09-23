@@ -195,7 +195,7 @@
 
             <div class="action-grid">
 
-              <!-- 新增支出 -->
+              <!-- 新增記帳 -->
               <button
                 class="action-card"
                 @click="goToAddTransaction"
@@ -206,7 +206,7 @@
                 </span>
 
                 <span>
-                  新增支出
+                  新增記帳
                 </span>
 
               </button>
@@ -244,7 +244,7 @@
               >
 
                 <span class="action-icon">
-                  🤖
+                  ✦
                 </span>
 
                 <span>
