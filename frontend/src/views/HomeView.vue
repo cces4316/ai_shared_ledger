@@ -146,7 +146,12 @@
               </div>
 
               <div class="summary-value income">
-                ${{ formatAmount(monthlyIncome) }}
+                {{
+                  formatCurrency(
+                    monthlyIncome,
+                    currentLedger.base_currency
+                  )
+                }}
               </div>
 
             </div>
@@ -159,7 +164,12 @@
               </div>
 
               <div class="summary-value expense">
-                ${{ formatAmount(monthlyExpense) }}
+                {{
+                  formatCurrency(
+                    monthlyExpense,
+                    currentLedger.base_currency
+                  )
+                }}
               </div>
 
             </div>
@@ -178,7 +188,12 @@
                   expense: monthlyBalance < 0
                 }"
               >
-                ${{ formatAmount(monthlyBalance) }}
+                {{
+                  formatCurrency(
+                    monthlyBalance,
+                    currentLedger.base_currency
+                  )
+                }}
               </div>
 
             </div>
@@ -374,11 +389,10 @@
                     transaction.type === 'income'
                       ? '+'
                       : '-'
-                  }}${{
-                    formatAmount(
-                      transaction.amount
-                    )
-                  }}
+                  }}{{ formatCurrency(
+                    transaction.amount,
+                    transaction.currency
+                  ) }}
 
                 </div>
 
@@ -440,15 +454,11 @@ export default {
       ledgerId: null,
 
       currentLedger: {
-
         id: null,
-
         name: '',
-
         type: 'personal',
-
-        currency: 'TWD'
-
+        currency: 'TWD',
+        base_currency: 'TWD'
       },
 
 
@@ -619,6 +629,7 @@ export default {
             name,
             type,
             currency,
+            base_currency,
             owner_id
           `)
 
@@ -735,6 +746,7 @@ export default {
           name,
           type,
           currency,
+          base_currency,
           owner_id
         `)
 
@@ -816,9 +828,9 @@ export default {
             name,
             type,
             currency,
+            base_currency,
             owner_id
           `)
-
           .eq(
             'id',
             memberData.ledger_id
@@ -887,7 +899,8 @@ export default {
         id: ledger.id,
         name: ledger.name,
         type: ledger.type || 'personal',
-        currency: ledger.currency || 'TWD'
+        currency: ledger.currency || 'TWD',
+        base_currency: ledger.base_currency || ledger.currency || 'TWD'
       }
 
       localStorage.setItem(
@@ -926,6 +939,8 @@ export default {
           id,
           type,
           amount,
+          currency,
+          base_amount,
           title,
           transaction_date,
           created_at,
@@ -1052,6 +1067,8 @@ export default {
         .select(`
           type,
           amount,
+          currency,
+          base_amount,
           transaction_date
         `)
 
@@ -1088,8 +1105,10 @@ export default {
 
         const amount =
           Number(
-            transaction.amount
-          ) || 0
+            transaction.base_amount ??
+            transaction.amount ??
+            0
+          )
 
 
         if (
@@ -1123,6 +1142,36 @@ export default {
 
     },
 
+    //
+    //幣別格式化
+    //
+    formatCurrency(amount, currency = 'TWD') {
+
+      const currencySymbols = {
+        TWD: 'NT$',
+        USD: '$',
+        JPY: '¥',
+        EUR: '€',
+        KRW: '₩',
+        GBP: '£',
+        CNY: '¥',
+        HKD: 'HK$',
+        SGD: 'S$',
+        THB: '฿',
+        AUD: 'A$',
+        CAD: 'C$'
+      }
+
+      const symbol =
+        currencySymbols[currency] ||
+        currency
+
+      return `${symbol} ${Number(
+        amount || 0
+      ).toLocaleString('zh-TW', {
+        maximumFractionDigits: 2
+      })}`
+    },
 
     /* ==================================================
        格式化金額

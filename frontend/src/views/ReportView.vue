@@ -136,6 +136,7 @@
 
       </section>
 
+
       <!-- ============================= -->
       <!-- 每月收支 -->
       <!-- ============================= -->
@@ -146,6 +147,8 @@
           <h2>📈 每月收支</h2>
 
         </div>
+
+
         <div
           v-if="monthlySummary.length === 0"
           class="empty-state"
@@ -390,9 +393,6 @@
       </section>
 
 
-
-
-
       <!-- ============================= -->
       <!-- 期間內交易 -->
       <!-- ============================= -->
@@ -454,7 +454,10 @@
 
               {{ transaction.type === 'income' ? '+' : '-' }}
 
-              {{ formatCurrency(transaction.amount) }}
+              {{ formatCurrency(
+                transaction.amount,
+                transaction.currency
+              ) }}
 
             </div>
 
@@ -490,6 +493,9 @@ export default {
       currentLedger: null,
 
       ledgerId: null,
+
+      // 帳本基準幣別
+      ledgerCurrency: 'TWD',
 
 
       // ================================
@@ -651,7 +657,7 @@ export default {
         } = await supabase
           .from('ledgers')
           .select(
-            'id, name, type, currency'
+            'id, name, type, currency, base_currency'
           )
           .eq(
             'id',
@@ -665,6 +671,13 @@ export default {
           this.currentLedger = data
 
           this.ledgerId = data.id
+
+          this.ledgerCurrency =
+            (
+              data.base_currency ||
+              data.currency ||
+              'TWD'
+            ).toUpperCase()
 
           localStorage.setItem(
             'currentLedgerId',
@@ -695,7 +708,7 @@ export default {
         } = await supabase
           .from('ledgers')
           .select(
-            'id, name, type, currency'
+            'id, name, type, currency, base_currency'
           )
           .eq(
             'id',
@@ -714,6 +727,13 @@ export default {
 
           this.ledgerId = data.id
 
+          this.ledgerCurrency =
+            (
+              data.base_currency ||
+              data.currency ||
+              'TWD'
+            ).toUpperCase()
+
           return true
 
         }
@@ -731,7 +751,7 @@ export default {
       } = await supabase
         .from('ledgers')
         .select(
-          'id, name, type, currency'
+          'id, name, type, currency, base_currency'
         )
         .eq(
           'owner_id',
@@ -775,6 +795,13 @@ export default {
       this.currentLedger = data
 
       this.ledgerId = data.id
+
+      this.ledgerCurrency =
+        (
+          data.base_currency ||
+          data.currency ||
+          'TWD'
+        ).toUpperCase()
 
 
       localStorage.setItem(
@@ -982,6 +1009,8 @@ export default {
           id,
           type,
           amount,
+          currency,
+          base_amount,
           title,
           transaction_date,
           category:categories (
@@ -1066,6 +1095,20 @@ export default {
 
 
     // =====================================================
+    // 取得報表統計用金額
+    // =====================================================
+    getBaseAmount(transaction) {
+
+      return Number(
+        transaction.base_amount ??
+        transaction.amount ??
+        0
+      )
+
+    },
+
+
+    // =====================================================
     // 計算總收入 / 總支出
     // =====================================================
     calculateSummary() {
@@ -1079,9 +1122,7 @@ export default {
           .reduce(
             (sum, transaction) =>
               sum +
-              Number(
-                transaction.amount || 0
-              ),
+              this.getBaseAmount(transaction),
             0
           )
 
@@ -1095,9 +1136,7 @@ export default {
           .reduce(
             (sum, transaction) =>
               sum +
-              Number(
-                transaction.amount || 0
-              ),
+              this.getBaseAmount(transaction),
             0
           )
 
@@ -1126,8 +1165,8 @@ export default {
 
 
           const amount =
-            Number(
-              transaction.amount || 0
+            this.getBaseAmount(
+              transaction
             )
 
 
@@ -1264,8 +1303,8 @@ export default {
 
 
           const amount =
-            Number(
-              transaction.amount || 0
+            this.getBaseAmount(
+              transaction
             )
 
 
@@ -1361,11 +1400,17 @@ export default {
     // =====================================================
     // 金額格式
     // =====================================================
-    formatCurrency(amount) {
+    formatCurrency(
+      amount,
+      currency = null
+    ) {
 
-      const currency =
-        this.currentLedger?.currency ||
-        'TWD'
+      const code =
+        (
+          currency ||
+          this.ledgerCurrency ||
+          'TWD'
+        ).toUpperCase()
 
 
       const symbols = {
@@ -1386,8 +1431,8 @@ export default {
 
 
       const symbol =
-        symbols[currency] ||
-        currency + ' '
+        symbols[code] ||
+        code + ' '
 
 
       return (
@@ -1690,7 +1735,7 @@ export default {
 }
 
 /* 結餘為負數：紅色 */
-.summary-card.balance.negative 
+.summary-card.balance.negative
 .summary-value {
   color: #dc2626;
 }

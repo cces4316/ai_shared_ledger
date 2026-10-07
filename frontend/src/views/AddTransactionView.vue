@@ -913,9 +913,6 @@ export default {
 
       // ==================================================
       // Offline fallback
-      //
-      // 注意：
-      // 這些不是即時匯率，只是完全離線時的保底值。
       // ==================================================
       offlineDefaultRatesToTWD: {
 
@@ -1018,9 +1015,6 @@ export default {
   // ====================================================
   computed: {
 
-    // ==================================================
-    // 幣別搜尋
-    // ==================================================
     filteredCurrencies() {
 
       const keyword =
@@ -1052,9 +1046,6 @@ export default {
     },
 
 
-    // ==================================================
-    // 選擇的幣別
-    // ==================================================
     selectedCurrencyInfo() {
 
       return (
@@ -1067,9 +1058,6 @@ export default {
     },
 
 
-    // ==================================================
-    // 交易幣別符號
-    // ==================================================
     currencySymbol() {
 
       return (
@@ -1080,9 +1068,6 @@ export default {
     },
 
 
-    // ==================================================
-    // Base currency info
-    // ==================================================
     baseCurrencyInfo() {
 
       return (
@@ -1095,9 +1080,6 @@ export default {
     },
 
 
-    // ==================================================
-    // Base currency symbol
-    // ==================================================
     baseCurrencySymbol() {
 
       return (
@@ -1108,9 +1090,6 @@ export default {
     },
 
 
-    // ==================================================
-    // 換算後金額
-    // ==================================================
     calculatedBaseAmount() {
 
       const amount =
@@ -1136,9 +1115,6 @@ export default {
     },
 
 
-    // ==================================================
-    // 多人付款總額
-    // ==================================================
     totalMultiPayment() {
 
       return Object.values(
@@ -1157,9 +1133,6 @@ export default {
     },
 
 
-    // ==================================================
-    // 平均分帳金額
-    // ==================================================
     equalSplitAmount() {
 
       const amount =
@@ -1183,9 +1156,6 @@ export default {
     },
 
 
-    // ==================================================
-    // 自訂分帳總額
-    // ==================================================
     totalCustomSplit() {
 
       return Object.values(
@@ -1204,9 +1174,6 @@ export default {
     },
 
 
-    // ==================================================
-    // 自訂分帳差額
-    // ==================================================
     customSplitDifference() {
 
       const amount =
@@ -1221,9 +1188,6 @@ export default {
     },
 
 
-    // ==================================================
-    // 自訂分帳是否正確
-    // ==================================================
     isCustomSplitValid() {
 
       return (
@@ -1240,14 +1204,26 @@ export default {
   // Mounted
   // ====================================================
   async mounted() {
-    const editId = this.$route.query?.edit
 
-    console.log('編輯交易 query:', this.$route.query)
-    console.log('編輯交易 id:', editId)
+    const editId =
+      this.$route.query?.edit
+
+    console.log(
+      '編輯交易 query:',
+      this.$route.query
+    )
+
+    console.log(
+      '編輯交易 id:',
+      editId
+    )
 
     if (editId) {
+
       this.isEditMode = true
+
       this.transactionId = editId
+
     }
 
     await this.initializePage()
@@ -1315,23 +1291,14 @@ export default {
         }
 
 
-        // ==============================================
-        // 載入帳本
-        // ==============================================
         await this.loadLedger(
           user.id
         )
 
 
-        // ==============================================
-        // 載入幣別
-        // ==============================================
         await this.loadCurrencies()
 
 
-        // ==============================================
-        // 新增模式預設帳本主要幣別
-        // ==============================================
         if (
           !this.isEditMode
         ) {
@@ -1348,9 +1315,6 @@ export default {
         }
 
 
-        // ==============================================
-        // 載入其他資料
-        // ==============================================
         await Promise.all([
 
           this.loadCategories(),
@@ -1362,15 +1326,9 @@ export default {
         ])
 
 
-        // ==============================================
-        // 初始化分帳資料
-        // ==============================================
         this.initializeMemberAmounts()
 
 
-        // ==============================================
-        // 編輯模式
-        // ==============================================
         if (
           this.isEditMode &&
           this.transactionId
@@ -1414,9 +1372,6 @@ export default {
     // ==================================================
     async loadLedger(userId) {
 
-      // ==============================================
-      // 先找使用者擁有的帳本
-      // ==============================================
       const {
         data: ownedLedger,
         error: ownedError
@@ -1449,9 +1404,6 @@ export default {
       }
 
 
-      // ==============================================
-      // 如果有目前帳本 localStorage
-      // ==============================================
       const currentLedgerId =
         localStorage.getItem(
           'currentLedgerId'
@@ -1484,7 +1436,6 @@ export default {
 
         if (!error && data) {
 
-          // 確認使用者有權限
           const isOwner =
             data.owner_id === userId
 
@@ -1516,25 +1467,26 @@ export default {
             isOwner ||
             isMember
           ) {
+
             ledger = data
+
           }
+
         }
+
       }
 
 
-      // ==============================================
-      // 沒有目前帳本 → 擁有的第一本
-      // ==============================================
-      if (!ledger && ownedLedger) {
+      if (
+        !ledger &&
+        ownedLedger
+      ) {
 
         ledger = ownedLedger
 
       }
 
 
-      // ==============================================
-      // 還是沒有 → 找會員帳本
-      // ==============================================
       if (!ledger) {
 
         const {
@@ -1580,24 +1532,21 @@ export default {
           if (data) {
             ledger = data
           }
+
         }
+
       }
 
 
-      // ==============================================
-      // 找不到帳本
-      // ==============================================
       if (!ledger) {
 
         throw new Error(
           '目前沒有可使用的帳本，請先建立帳本。'
         )
+
       }
 
 
-      // ==============================================
-      // 設定目前帳本
-      // ==============================================
       this.ledgerId =
         ledger.id
 
@@ -1607,13 +1556,6 @@ export default {
       this.ledgerType =
         ledger.type
 
-
-      // ==============================================
-      // 主要幣別
-      //
-      // base_currency 是新的正式欄位
-      // currency 只是舊資料 fallback
-      // ==============================================
       this.baseCurrency =
         (
           ledger.base_currency ||
@@ -1622,7 +1564,6 @@ export default {
         ).toUpperCase()
 
 
-      // 儲存目前帳本
       localStorage.setItem(
         'currentLedgerId',
         ledger.id
@@ -1680,10 +1621,7 @@ export default {
       this.currencies =
         data || []
 
-      console.log('載入的幣別:', this.currencies)
-      // ==============================================
-      // 確保 base currency 存在
-      // ==============================================
+
       const baseExists =
         this.currencies.some(
           currency =>
@@ -1733,6 +1671,7 @@ export default {
           this.baseCurrency
 
       }
+
     },
 
 
@@ -1777,6 +1716,7 @@ export default {
         throw new Error(
           '無法取得線上匯率'
         )
+
       }
 
 
@@ -1796,6 +1736,7 @@ export default {
         throw new Error(
           '取得的匯率無效'
         )
+
       }
 
 
@@ -1807,6 +1748,7 @@ export default {
           data.date
 
       }
+
     },
 
 
@@ -1823,6 +1765,7 @@ export default {
         `${from.toUpperCase()}:` +
         `${to.toUpperCase()}`
       )
+
     },
 
 
@@ -1927,6 +1870,7 @@ export default {
         })
 
       )
+
     },
 
 
@@ -2003,6 +1947,7 @@ export default {
           'database'
 
       }
+
     },
 
 
@@ -2070,12 +2015,12 @@ export default {
         )
 
       }
+
     },
 
 
     // ==================================================
     // 自訂幣別離線匯率
-    // 1 自訂幣別 = 幾 TWD
     // ==================================================
     getCustomDefaultRateToTWD(
       code
@@ -2104,10 +2049,12 @@ export default {
       ) {
 
         return rate
+
       }
 
 
       return null
+
     },
 
 
@@ -2122,7 +2069,6 @@ export default {
         code.toUpperCase()
 
 
-      // 系統預設
       if (
         Object.prototype.hasOwnProperty.call(
           this.offlineDefaultRatesToTWD,
@@ -2135,25 +2081,19 @@ export default {
             upperCode
           ]
         )
+
       }
 
 
-      // 自訂幣別
       return this.getCustomDefaultRateToTWD(
         upperCode
       )
+
     },
 
 
     // ==================================================
     // 使用 TWD 作為中間幣別
-    //
-    // from → TWD
-    // to   → TWD
-    //
-    // from → to
-    // =
-    // fromToTWD / toToTWD
     // ==================================================
     getOfflineCrossRate(
       from,
@@ -2178,6 +2118,7 @@ export default {
       ) {
 
         return null
+
       }
 
 
@@ -2185,20 +2126,12 @@ export default {
         fromToTWD /
         toToTWD
       )
+
     },
 
 
     // ==================================================
     // 更新匯率
-    //
-    // 優先順序：
-    //
-    // 1. 相同幣別
-    // 2. Online API
-    // 3. LocalStorage
-    // 4. Supabase
-    // 5. 離線預設
-    //
     // ==================================================
     async updateExchangeRate() {
 
@@ -2223,9 +2156,6 @@ export default {
       this.rateSource = ''
 
 
-      // ==============================================
-      // 相同幣別
-      // ==============================================
       if (from === to) {
 
         this.form.exchange_rate =
@@ -2238,6 +2168,7 @@ export default {
           'same'
 
         return
+
       }
 
 
@@ -2273,7 +2204,6 @@ export default {
             'online'
 
 
-          // LocalStorage
           this.cacheExchangeRate(
 
             from,
@@ -2289,7 +2219,6 @@ export default {
           )
 
 
-          // Supabase
           await this.saveExchangeRateToDatabase(
 
             from,
@@ -2489,6 +2418,7 @@ export default {
           false
 
       }
+
     },
 
 
@@ -2523,12 +2453,10 @@ export default {
         )
 
         return
+
       }
 
 
-      // ==============================================
-      // 檢查是否已存在
-      // ==============================================
       const exists =
         this.currencies.some(
           currency =>
@@ -2543,6 +2471,7 @@ export default {
         )
 
         return
+
       }
 
 
@@ -2587,6 +2516,7 @@ export default {
         )
 
         return
+
       }
 
 
@@ -2607,12 +2537,10 @@ export default {
           )
 
           return
+
         }
 
 
-        // ==========================================
-        // 寫入 currencies
-        // ==========================================
         const {
           error
         } =
@@ -2651,9 +2579,6 @@ export default {
         }
 
 
-        // ==========================================
-        // 儲存離線匯率
-        // ==========================================
         localStorage.setItem(
 
           `defaultRateToTWD:${code}`,
@@ -2663,13 +2588,9 @@ export default {
         )
 
 
-        // ==========================================
-        // 重新載入
-        // ==========================================
         await this.loadCurrencies()
 
 
-        // 自動選擇
         await this.selectCurrency(
           code
         )
@@ -2691,7 +2612,9 @@ export default {
           error.message ||
           '新增自訂幣別失敗'
         )
+
       }
+
     },
 
 
@@ -2709,7 +2632,9 @@ export default {
             ] === undefined
           ) {
 
-            this.multiPaymentAmounts[member.id] = ''
+            this.multiPaymentAmounts[
+              member.id
+            ] = ''
 
           }
 
@@ -2720,12 +2645,15 @@ export default {
             ] === undefined
           ) {
 
-            this.customSplitAmounts[member.id] = ''
+            this.customSplitAmounts[
+              member.id
+            ] = ''
 
           }
 
         }
       )
+
     },
 
 
@@ -2740,6 +2668,7 @@ export default {
         member.email ||
         '未命名成員'
       )
+
     },
 
 
@@ -2747,30 +2676,79 @@ export default {
     // 載入分類
     // ==================================================
     async loadCategories() {
-          const { data, error } = await supabase
-            .from('categories')
-            .select('id, name, type')
-            .eq('type', this.form.type)
-            .eq('is_active', true)
-            .order('sort_order', { ascending: true })
 
-          if (error) {
-            console.error('載入分類失敗:', error)
-            return
-          }
+      const {
+        data,
+        error
+      } =
+        await supabase
+          .from('categories')
+          .select(
+            'id, name, type'
+          )
+          .eq(
+            'type',
+            this.form.type
+          )
+          .eq(
+            'is_active',
+            true
+          )
+          .order(
+            'sort_order',
+            {
+              ascending: true
+            }
+          )
 
-          this.categories = data || []
-        },async changeTransactionType(type) {
-      this.form.type = type
-      this.form.category_id = ''
+
+      if (error) {
+
+        console.error(
+          '載入分類失敗:',
+          error
+        )
+
+        return
+
+      }
+
+
+      this.categories =
+        data || []
+
+    },
+
+
+    // ==================================================
+    // 改變交易類型
+    // ==================================================
+    async changeTransactionType(type) {
+
+      this.form.type =
+        type
+
+      this.form.category_id =
+        ''
 
       await this.loadCategories()
 
-      if (type === 'income') {
-        this.form.payer_id = ''
-        this.form.is_multi_payment = false
-        this.form.split_type = 'none'
+
+      if (
+        type === 'income'
+      ) {
+
+        this.form.payer_id =
+          ''
+
+        this.form.is_multi_payment =
+          false
+
+        this.form.split_type =
+          'none'
+
       }
+
     },
 
 
@@ -2802,6 +2780,7 @@ export default {
 
 
       this.initializeMemberAmounts()
+
     },
 
 
@@ -2832,6 +2811,7 @@ export default {
 
       this.paymentMethods =
         data || []
+
     },
 
 
@@ -2880,12 +2860,10 @@ export default {
         throw new Error(
           '找不到這筆交易'
         )
+
       }
 
 
-      // ==============================================
-      // 確認帳本
-      // ==============================================
       if (
         data.ledger_id !==
         this.ledgerId
@@ -2894,16 +2872,16 @@ export default {
         throw new Error(
           '這筆交易不屬於目前帳本'
         )
+
       }
 
-      console.log('編輯交易資料:', data)
+
+      console.log(
+        '編輯交易資料:',
+        data
+      )
 
 
-      // ==============================================
-      // 填入表單
-      // ==============================================
-      
-      
       this.form.type =
         data.type || 'expense'
 
@@ -2912,9 +2890,6 @@ export default {
         data.amount
 
 
-      // ==============================================
-      // 歷史交易使用儲存的幣別
-      // ==============================================
       this.form.currency =
         (
           data.currency ||
@@ -2922,9 +2897,6 @@ export default {
         ).toUpperCase()
 
 
-      // ==============================================
-      // 歷史交易使用儲存的匯率
-      // ==============================================
       this.form.exchange_rate =
         Number(
           data.exchange_rate
@@ -2964,6 +2936,7 @@ export default {
       this.form.note =
         data.note ||
         ''
+
     },
 
 
@@ -2982,7 +2955,13 @@ export default {
         } =
           await supabase
             .from('transaction_payments')
-            .select('*')
+            .select(`
+              id,
+              transaction_id,
+              member_id,
+              paid_amount,
+              base_paid_amount
+            `)
             .eq(
               'transaction_id',
               transactionId
@@ -2997,6 +2976,7 @@ export default {
           )
 
           return
+
         }
 
 
@@ -3022,7 +3002,8 @@ export default {
 
                 this.multiPaymentAmounts[
                   payment.member_id
-                ] = payment.paid_amount || ''
+                ] =
+                  payment.paid_amount || ''
 
               }
 
@@ -3039,6 +3020,7 @@ export default {
         )
 
       }
+
     },
 
 
@@ -3057,7 +3039,13 @@ export default {
         } =
           await supabase
             .from('transaction_splits')
-            .select('*')
+            .select(`
+              id,
+              transaction_id,
+              member_id,
+              owed_amount,
+              base_owed_amount
+            `)
             .eq(
               'transaction_id',
               transactionId
@@ -3072,6 +3060,7 @@ export default {
           )
 
           return
+
         }
 
 
@@ -3087,6 +3076,7 @@ export default {
             'none'
 
           return
+
         }
 
 
@@ -3097,9 +3087,6 @@ export default {
           )
 
 
-        // ==========================================
-        // 判斷是否平均
-        // ==========================================
         const amounts =
           this.transactionSplits.map(
             split =>
@@ -3136,15 +3123,13 @@ export default {
         }
 
 
-        // ==========================================
-        // 填入自訂金額
-        // ==========================================
         this.transactionSplits.forEach(
           split => {
 
             this.customSplitAmounts[
               split.member_id
-            ] = split.owed_amount
+            ] =
+              split.owed_amount
 
           }
         )
@@ -3157,6 +3142,7 @@ export default {
         )
 
       }
+
     },
 
 
@@ -3176,6 +3162,7 @@ export default {
       ) {
 
         return '0.00'
+
       }
 
 
@@ -3186,6 +3173,7 @@ export default {
           maximumFractionDigits: 2
         }
       )
+
     },
 
 
@@ -3205,6 +3193,7 @@ export default {
       ) {
 
         return '-'
+
       }
 
 
@@ -3213,6 +3202,7 @@ export default {
       ) {
 
         return number.toFixed(2)
+
       }
 
 
@@ -3221,34 +3211,42 @@ export default {
       ) {
 
         return number.toFixed(4)
+
       }
 
 
       return number.toFixed(6)
+
     },
 
 
     // ==================================================
     // 建立分帳資料
+    //
+    // owed_amount
+    //     = 原始交易幣別
+    //
+    // base_owed_amount
+    //     = 帳本主要幣別
+    //
     // ==================================================
     buildSplitRows(
       transactionId,
       amount,
-      exchangeRate
+      exchangeRate,
+      baseAmount
     ) {
 
       const rows = []
 
 
-      // ==============================================
-      // 不分帳
-      // ==============================================
       if (
         this.form.split_type ===
         'none'
       ) {
 
         return rows
+
       }
 
 
@@ -3271,6 +3269,7 @@ export default {
           throw new Error(
             '請至少選擇一位分帳成員'
           )
+
         }
 
 
@@ -3286,7 +3285,10 @@ export default {
           )
 
 
-        let total =
+        let totalAmount =
+          0
+
+        let totalBaseAmount =
           0
 
 
@@ -3300,10 +3302,7 @@ export default {
               eachAmount
 
 
-            // ======================================
-            // 最後一人補差額
-            // 避免 100 / 3 = 33.33 × 3 = 99.99
-            // ======================================
+            // 最後一人補原始幣別差額
             if (
               index ===
               count - 1
@@ -3313,15 +3312,45 @@ export default {
                 Number(
                   (
                     amount -
-                    total
+                    totalAmount
                   ).toFixed(2)
                 )
 
             }
 
 
-            total +=
+            totalAmount +=
               owedAmount
+
+
+            let baseOwedAmount =
+              Number(
+                (
+                  owedAmount *
+                  exchangeRate
+                ).toFixed(2)
+              )
+
+
+            // 最後一人補 Base 幣別差額
+            if (
+              index ===
+              count - 1
+            ) {
+
+              baseOwedAmount =
+                Number(
+                  (
+                    baseAmount -
+                    totalBaseAmount
+                  ).toFixed(2)
+                )
+
+            }
+
+
+            totalBaseAmount +=
+              baseOwedAmount
 
 
             rows.push({
@@ -3336,12 +3365,7 @@ export default {
                 owedAmount,
 
               base_owed_amount:
-                Number(
-                  (
-                    owedAmount *
-                    exchangeRate
-                  ).toFixed(2)
-                )
+                baseOwedAmount
 
             })
 
@@ -3366,29 +3390,76 @@ export default {
           throw new Error(
             '自訂分帳金額與交易總額不一致'
           )
+
         }
 
 
-        Object.entries(
-          this.customSplitAmounts
-        ).forEach(
+        const customEntries =
+          Object.entries(
+            this.customSplitAmounts
+          ).filter(
+            (
+              [
+                ,
+                value
+              ]
+            ) => {
+
+              return (
+                (Number(value) || 0) >
+                0
+              )
+
+            }
+          )
+
+
+        let totalBaseAmount =
+          0
+
+
+        customEntries.forEach(
           (
             [
               memberId,
               value
-            ]
+            ],
+            index
           ) => {
 
             const owedAmount =
               Number(value) || 0
 
 
+            let baseOwedAmount =
+              Number(
+                (
+                  owedAmount *
+                  exchangeRate
+                ).toFixed(2)
+              )
+
+
+            // 最後一位有分帳金額的成員
+            // 補基準幣別四捨五入差額
             if (
-              owedAmount <= 0
+              index ===
+              customEntries.length - 1
             ) {
 
-              return
+              baseOwedAmount =
+                Number(
+                  (
+                    baseAmount -
+                    totalBaseAmount
+                  ).toFixed(2)
+                )
+
             }
+
+
+            totalBaseAmount +=
+              baseOwedAmount
 
 
             rows.push({
@@ -3405,12 +3476,7 @@ export default {
                 ),
 
               base_owed_amount:
-                Number(
-                  (
-                    owedAmount *
-                    exchangeRate
-                  ).toFixed(2)
-                )
+                baseOwedAmount
 
             })
 
@@ -3421,14 +3487,23 @@ export default {
 
 
       return rows
+
     },
 
 
     // ==================================================
     // 建立多人付款資料
+    //
+    // paid_amount
+    //     = 原始交易幣別
+    //
+    // base_paid_amount
+    //     = 帳本主要幣別
+    //
     // ==================================================
     buildPaymentRows(
-      transactionId
+      transactionId,
+      exchangeRate
     ) {
 
       const rows = []
@@ -3439,6 +3514,7 @@ export default {
       ) {
 
         return rows
+
       }
 
 
@@ -3461,7 +3537,17 @@ export default {
           ) {
 
             return
+
           }
+
+
+          const basePaidAmount =
+            Number(
+              (
+                amount *
+                exchangeRate
+              ).toFixed(2)
+            )
 
 
           rows.push({
@@ -3473,10 +3559,12 @@ export default {
               memberId,
 
             paid_amount:
-
               Number(
                 amount.toFixed(2)
-              )
+              ),
+
+            base_paid_amount:
+              basePaidAmount
 
           })
 
@@ -3485,6 +3573,7 @@ export default {
 
 
       return rows
+
     },
 
 
@@ -3502,19 +3591,30 @@ export default {
 
         this.errorMessage = ''
 
+
         const {
-          data: { user },
+          data: {
+            user
+          },
           error: userError
-        } = await supabase.auth.getUser()
+        } =
+          await supabase.auth.getUser()
+
 
         if (userError) {
           throw userError
         }
 
+
         if (!user) {
-          this.errorMessage = '登入狀態已失效，請重新登入'
+
+          this.errorMessage =
+            '登入狀態已失效，請重新登入'
+
           return
+
         }
+
 
         // ============================================
         // 基本驗證
@@ -3538,6 +3638,7 @@ export default {
             '請輸入項目名稱'
 
           return
+
         }
 
 
@@ -3550,6 +3651,7 @@ export default {
             '請輸入有效金額'
 
           return
+
         }
 
 
@@ -3579,6 +3681,7 @@ export default {
 
           exchangeRate =
             1
+
         }
 
 
@@ -3593,6 +3696,7 @@ export default {
             '目前沒有有效匯率，無法儲存交易'
 
           return
+
         }
 
 
@@ -3621,6 +3725,7 @@ export default {
             '自訂分帳金額與交易總額不一致'
 
           return
+
         }
 
 
@@ -3649,7 +3754,9 @@ export default {
               `多人付款總額與交易金額不一致，目前差額為 ${this.currencySymbol}${this.formatAmount(Math.abs(difference))}`
 
             return
+
           }
+
         }
 
 
@@ -3755,7 +3862,8 @@ export default {
               .from('transactions')
               .insert({
                 ...transactionData,
-                created_by: user.id
+                created_by:
+                  user.id
               })
               .select('id')
               .single()
@@ -3768,6 +3876,7 @@ export default {
 
           savedTransactionId =
             data.id
+
         }
 
 
@@ -3778,24 +3887,34 @@ export default {
           this.isEditMode
         ) {
 
-          await supabase
-            .from(
-              'transaction_payments'
-            )
-            .delete()
-            .eq(
-              'transaction_id',
-              savedTransactionId
-            )
+          const {
+            error
+          } =
+            await supabase
+              .from(
+                'transaction_payments'
+              )
+              .delete()
+              .eq(
+                'transaction_id',
+                savedTransactionId
+              )
+
+
+          if (error) {
+            throw error
+          }
+
         }
 
 
         // ============================================
-        // 新增多人付款
+        // 建立多人付款
         // ============================================
         const paymentRows =
           this.buildPaymentRows(
-            savedTransactionId
+            savedTransactionId,
+            exchangeRate
           )
 
 
@@ -3818,6 +3937,7 @@ export default {
           if (error) {
             throw error
           }
+
         }
 
 
@@ -3845,6 +3965,7 @@ export default {
           if (error) {
             throw error
           }
+
         }
 
 
@@ -3858,7 +3979,9 @@ export default {
 
             amount,
 
-            exchangeRate
+            exchangeRate,
+
+            baseAmount
 
           )
 
@@ -3882,22 +4005,34 @@ export default {
           if (error) {
             throw error
           }
+
         }
 
 
         // ============================================
         // 更新帳本時間
         // ============================================
-        await supabase
-          .from('ledgers')
-          .update({
-            updated_at:
-              new Date().toISOString()
-          })
-          .eq(
-            'id',
-            this.ledgerId
+        const {
+          error: ledgerUpdateError
+        } =
+          await supabase
+            .from('ledgers')
+            .update({
+              updated_at:
+                new Date().toISOString()
+            })
+            .eq(
+              'id',
+              this.ledgerId
+            )
+
+
+        if (ledgerUpdateError) {
+          console.warn(
+            '更新帳本時間失敗:',
+            ledgerUpdateError
           )
+        }
 
 
         // ============================================
@@ -3910,7 +4045,6 @@ export default {
         )
 
 
-        // 回首頁
         this.$router.push('/')
 
       } catch (error) {
@@ -3931,6 +4065,7 @@ export default {
           false
 
       }
+
     }
 
   }

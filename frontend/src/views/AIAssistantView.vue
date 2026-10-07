@@ -77,7 +77,7 @@
             <div class="summary-item income">
 
               <div class="summary-label">
-                總收入
+                {{ currentYear }}年總收入
               </div>
 
               <div class="summary-value">
@@ -90,7 +90,7 @@
             <div class="summary-item expense">
 
               <div class="summary-label">
-                總支出
+                {{ currentYear }}年總支出
               </div>
 
               <div class="summary-value">
@@ -108,7 +108,7 @@
             >
 
               <div class="summary-label">
-                結餘
+                {{ currentYear }}年結餘
               </div>
 
               <div class="summary-value">
@@ -125,7 +125,7 @@
         <!-- ============================= -->
         <!-- AI 分析 -->
         <!-- ============================= -->
-        <section class="ai-card">
+        <!--<section class="ai-card">
 
           <div class="section-title">
 
@@ -156,7 +156,7 @@
 
           </div>
 
-        </section>
+        </section> -->
 
 
         <!-- ============================= -->
@@ -293,6 +293,11 @@ export default {
 
 
   computed: {
+    currentYear() {
+
+      return new Date().getFullYear()
+
+    },
 
     balance() {
 
@@ -409,26 +414,6 @@ export default {
         }
 
 
-        // ===================================================
-        // 分帳帳本不使用一般 AI 報表
-        // ===================================================
-        if (
-          ledger.type === 'split'
-        ) {
-
-          this.$router.push({
-            path: '/settlement',
-
-            query: {
-              ledger_id: ledger.id
-            }
-          })
-
-          return
-
-        }
-
-
         this.currentLedger = ledger
 
         this.ledgerId = ledger.id
@@ -439,26 +424,34 @@ export default {
           ledger.id
         )
 
-
         // ===================================================
-        // 取得最近 3 個月交易
+        // 取得今年度交易
         // ===================================================
         const today = new Date()
 
+        const currentYear = today.getFullYear()
+
+        // 今年 1 月 1 日
         const startDate =
           new Date(
-            today.getFullYear(),
-            today.getMonth() - 2,
+            currentYear,
+            0,
             1
           )
 
+        // 明年 1 月 1 日
+        const endDate =
+          new Date(
+            currentYear + 1,
+            0,
+            1
+          )
 
         const start =
           this.toDateString(startDate)
 
-
         const end =
-          this.toDateString(today)
+          this.toDateString(endDate)
 
 
         const {
@@ -470,6 +463,9 @@ export default {
             id,
             type,
             amount,
+            currency,
+            exchange_rate,
+            base_amount,
             title,
             transaction_date,
             category:categories (
@@ -485,7 +481,7 @@ export default {
             'transaction_date',
             start
           )
-          .lte(
+          .lt(
             'transaction_date',
             end
           )
@@ -509,41 +505,34 @@ export default {
 
 
         // ===================================================
-        // 計算收入
+        // 計算收入支出
         // ===================================================
-        this.totalIncome =
-          this.transactions
-            .filter(
-              transaction =>
-                transaction.type === 'income'
-            )
-            .reduce(
-              (sum, transaction) =>
-                sum +
-                Number(
-                  transaction.amount || 0
-                ),
-              0
-            )
 
+        this.totalIncome = this.transactions
+          .filter(transaction => transaction.type === 'income')
+          .reduce(
+            (sum, transaction) => {
+              return sum + Number(
+                transaction.base_amount ??
+                transaction.amount ??
+                0
+              )
+            },
+            0
+          )
 
-        // ===================================================
-        // 計算支出
-        // ===================================================
-        this.totalExpense =
-          this.transactions
-            .filter(
-              transaction =>
-                transaction.type === 'expense'
-            )
-            .reduce(
-              (sum, transaction) =>
-                sum +
-                Number(
-                  transaction.amount || 0
-                ),
-              0
-            )
+        this.totalExpense = this.transactions
+          .filter(transaction => transaction.type === 'expense')
+          .reduce(
+            (sum, transaction) => {
+              return sum + Number(
+                transaction.base_amount ??
+                transaction.amount ??
+                0
+              )
+            },
+            0
+          )
 
 
         // ===================================================
@@ -632,7 +621,7 @@ export default {
       ) {
 
         this.aiSummary =
-          `最近 3 個月共有 ${this.transactions.length} 筆交易，目前沒有支出資料。`
+          `${currentYear} 年共有 ${this.transactions.length} 筆交易，目前沒有支出資料。`
 
         return
 
@@ -654,8 +643,11 @@ export default {
           : 0
 
 
+      const currentYear =
+        new Date().getFullYear()
+
       this.aiSummary =
-        `最近 3 個月共有 ${this.transactions.length} 筆交易。總收入為 ${this.formatCurrency(this.totalIncome)}，總支出為 ${this.formatCurrency(this.totalExpense)}，目前結餘 ${this.formatCurrency(this.balance)}。支出主要集中在「${topCategory}」，共 ${this.formatCurrency(topAmount)}，約占總支出的 ${expensePercentage.toFixed(1)}%。`
+        `${currentYear} 年共有 ${this.transactions.length} 筆交易。總收入為 ${this.formatCurrency(this.totalIncome)}，總支出為 ${this.formatCurrency(this.totalExpense)}，年度結餘為 ${this.formatCurrency(this.balance)}。支出主要集中在「${topCategory}」，共 ${this.formatCurrency(topAmount)}，約占年度總支出的 ${expensePercentage.toFixed(1)}%。`
 
     },
 

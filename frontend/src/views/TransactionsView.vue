@@ -48,7 +48,6 @@
 
     <main class="container">
 
-
       <!-- ==================================================
            Error
       ================================================== -->
@@ -86,21 +85,6 @@
 
         <section class="summary-grid">
 
-          <!-- 支出 -->
-
-          <div class="summary-card">
-
-            <div class="summary-label">
-              本月支出
-            </div>
-
-            <div class="summary-value expense">
-              ${{ formatAmount(monthlyExpense) }}
-            </div>
-
-          </div>
-
-
           <!-- 收入 -->
 
           <div class="summary-card">
@@ -110,7 +94,22 @@
             </div>
 
             <div class="summary-value income">
-              ${{ formatAmount(monthlyIncome) }}
+              {{ formatLedgerCurrency(monthlyIncome) }}
+            </div>
+
+          </div>
+
+
+          <!-- 支出 -->
+
+          <div class="summary-card">
+
+            <div class="summary-label">
+              本月支出
+            </div>
+
+            <div class="summary-value expense">
+              {{ formatLedgerCurrency(monthlyExpense) }}
             </div>
 
           </div>
@@ -131,7 +130,7 @@
                 expense: monthlyBalance < 0
               }"
             >
-              ${{ formatAmount(monthlyBalance) }}
+              {{ formatLedgerCurrency(monthlyBalance) }}
             </div>
 
           </div>
@@ -293,11 +292,7 @@
                   transaction.type === 'income'
                     ? '+'
                     : '-'
-                }}${{
-                  formatAmount(
-                    transaction.amount
-                  )
-                }}
+                }}{{ formatTransactionAmount(transaction) }}
 
               </div>
 
@@ -481,6 +476,20 @@ export default {
       ================================================== */
 
       ledgerId: null,
+
+      currentLedger: {
+
+        id: null,
+
+        name: '',
+
+        type: 'personal',
+
+        currency: 'TWD',
+
+        base_currency: 'TWD'
+
+      },
 
 
       /* ==================================================
@@ -671,6 +680,9 @@ export default {
         .select(`
           id,
           name,
+          type,
+          currency,
+          base_currency,
           owner_id
         `)
 
@@ -711,6 +723,22 @@ export default {
         this.ledgerId =
           ledger.id
 
+        this.currentLedger = {
+          id: ledger.id,
+          name: ledger.name,
+          type: ledger.type || 'personal',
+          currency: (
+            ledger.base_currency ||
+            ledger.currency ||
+            'TWD'
+          ).toUpperCase(),
+          base_currency: (
+            ledger.base_currency ||
+            ledger.currency ||
+            'TWD'
+          ).toUpperCase()
+        }
+
         return
 
       }
@@ -718,7 +746,7 @@ export default {
 
       /* ==================================================
         5. Member / Guest 使用者
-            確認是否為帳本成員
+           確認是否為帳本成員
       ================================================== */
 
       const {
@@ -771,6 +799,22 @@ export default {
       this.ledgerId =
         ledger.id
 
+      this.currentLedger = {
+        id: ledger.id,
+        name: ledger.name,
+        type: ledger.type || 'personal',
+        currency: (
+          ledger.base_currency ||
+          ledger.currency ||
+          'TWD'
+        ).toUpperCase(),
+        base_currency: (
+          ledger.base_currency ||
+          ledger.currency ||
+          'TWD'
+        ).toUpperCase()
+      }
+
     },
 
 
@@ -796,6 +840,9 @@ export default {
           id,
           type,
           amount,
+          currency,
+          exchange_rate,
+          base_amount,
           title,
           transaction_date,
           created_at,
@@ -850,7 +897,13 @@ export default {
     async loadMonthlySummary() {
 
       if (!this.ledgerId) {
+
+        this.monthlyIncome = 0
+
+        this.monthlyExpense = 0
+
         return
+
       }
 
 
@@ -910,6 +963,9 @@ export default {
         .select(`
           type,
           amount,
+          currency,
+          exchange_rate,
+          base_amount,
           transaction_date
         `)
 
@@ -943,10 +999,22 @@ export default {
         const transaction of data || []
       ) {
 
+        /*
+         * 優先使用 base_amount
+         *
+         * base_amount =
+         * 原始金額 × 建立交易時的匯率
+         *
+         * 舊資料如果沒有 base_amount，
+         * 才退回使用 amount。
+         */
+
         const amount =
           Number(
-            transaction.amount
-          ) || 0
+            transaction.base_amount ??
+            transaction.amount ??
+            0
+          )
 
 
         if (
@@ -1128,7 +1196,7 @@ export default {
 
 
     /* ==================================================
-       格式化金額
+       格式化純數字
     ================================================== */
 
     formatAmount(
@@ -1142,6 +1210,109 @@ export default {
         {
           maximumFractionDigits: 2
         }
+      )
+
+    },
+
+
+    /* ==================================================
+       取得幣別符號
+    ================================================== */
+
+    getCurrencySymbol(
+      currency
+    ) {
+
+      const symbols = {
+
+        TWD: 'NT$',
+
+        JPY: '¥',
+
+        USD: '$',
+
+        EUR: '€',
+
+        KRW: '₩',
+
+        GBP: '£',
+
+        CNY: '¥',
+
+        HKD: 'HK$',
+
+        SGD: 'S$',
+
+        AUD: 'A$',
+
+        CAD: 'C$'
+
+      }
+
+
+      const code =
+        (
+          currency ||
+          'TWD'
+        ).toUpperCase()
+
+
+      return (
+        symbols[code] ||
+        `${code} `
+      )
+
+    },
+
+
+    /* ==================================================
+       格式化帳本統計金額
+       使用 Ledger Base Currency
+    ================================================== */
+
+    formatLedgerCurrency(
+      amount
+    ) {
+
+      const currency =
+        (
+          this.currentLedger?.base_currency ||
+          this.currentLedger?.currency ||
+          'TWD'
+        ).toUpperCase()
+
+
+      return (
+        this.getCurrencySymbol(currency) +
+        this.formatAmount(amount)
+      )
+
+    },
+
+
+    /* ==================================================
+       格式化單筆交易金額
+       使用該筆交易自己的 Currency
+    ================================================== */
+
+    formatTransactionAmount(
+      transaction
+    ) {
+
+      const currency =
+        (
+          transaction.currency ||
+          this.currentLedger?.base_currency ||
+          this.currentLedger?.currency ||
+          'TWD'
+        ).toUpperCase()
+
+
+      return (
+        this.getCurrencySymbol(currency) +
+        this.formatAmount(
+          transaction.amount
+        )
       )
 
     },
@@ -2519,4 +2690,3 @@ export default {
 }
 
 </style>
-
