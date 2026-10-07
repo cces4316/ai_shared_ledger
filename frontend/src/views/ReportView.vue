@@ -136,6 +136,107 @@
 
       </section>
 
+      <!-- ============================= -->
+      <!-- 每月收支 -->
+      <!-- ============================= -->
+      <section class="report-card">
+
+        <div class="section-header">
+
+          <h2>📈 每月收支</h2>
+
+        </div>
+        <div
+          v-if="monthlySummary.length === 0"
+          class="empty-state"
+        >
+          目前沒有資料
+        </div>
+
+
+        <div
+          v-else
+          class="monthly-list"
+        >
+
+          <div
+            v-for="month in monthlySummary"
+            :key="month.month"
+            class="monthly-item"
+          >
+
+            <div class="month-title">
+              {{ formatMonth(month.month) }}
+            </div>
+
+
+            <!-- 收入 -->
+            <div class="month-row">
+
+              <span class="month-label income-label">
+                收入
+              </span>
+
+
+              <div class="month-bar">
+
+                <div
+                  class="month-bar-fill income-bar"
+                  :style="{
+                    width:
+                      getBarWidth(
+                        month.income,
+                        monthlyMax
+                      ) + '%'
+                  }"
+                ></div>
+
+              </div>
+
+
+              <span class="month-amount">
+                {{ formatCurrency(month.income) }}
+              </span>
+
+            </div>
+
+
+            <!-- 支出 -->
+            <div class="month-row">
+
+              <span class="month-label expense-label">
+                支出
+              </span>
+
+
+              <div class="month-bar">
+
+                <div
+                  class="month-bar-fill expense-bar"
+                  :style="{
+                    width:
+                      getBarWidth(
+                        month.expense,
+                        monthlyMax
+                      ) + '%'
+                  }"
+                ></div>
+
+              </div>
+
+
+              <span class="month-amount">
+                {{ formatCurrency(month.expense) }}
+              </span>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
 
       <!-- ============================= -->
       <!-- 收入分類 -->
@@ -289,108 +390,7 @@
       </section>
 
 
-      <!-- ============================= -->
-      <!-- 每月收支 -->
-      <!-- ============================= -->
-      <section class="report-card">
 
-        <div class="section-header">
-
-          <h2>📈 每月收支</h2>
-
-        </div>
-
-
-        <div
-          v-if="monthlySummary.length === 0"
-          class="empty-state"
-        >
-          目前沒有資料
-        </div>
-
-
-        <div
-          v-else
-          class="monthly-list"
-        >
-
-          <div
-            v-for="month in monthlySummary"
-            :key="month.month"
-            class="monthly-item"
-          >
-
-            <div class="month-title">
-              {{ formatMonth(month.month) }}
-            </div>
-
-
-            <!-- 收入 -->
-            <div class="month-row">
-
-              <span class="month-label income-label">
-                收入
-              </span>
-
-
-              <div class="month-bar">
-
-                <div
-                  class="month-bar-fill income-bar"
-                  :style="{
-                    width:
-                      getBarWidth(
-                        month.income,
-                        monthlyMax
-                      ) + '%'
-                  }"
-                ></div>
-
-              </div>
-
-
-              <span class="month-amount">
-                {{ formatCurrency(month.income) }}
-              </span>
-
-            </div>
-
-
-            <!-- 支出 -->
-            <div class="month-row">
-
-              <span class="month-label expense-label">
-                支出
-              </span>
-
-
-              <div class="month-bar">
-
-                <div
-                  class="month-bar-fill expense-bar"
-                  :style="{
-                    width:
-                      getBarWidth(
-                        month.expense,
-                        monthlyMax
-                      ) + '%'
-                  }"
-                ></div>
-
-              </div>
-
-
-              <span class="month-amount">
-                {{ formatCurrency(month.expense) }}
-              </span>
-
-            </div>
-
-          </div>
-
-        </div>
-
-      </section>
 
 
       <!-- ============================= -->
@@ -1668,23 +1668,31 @@ export default {
 
 
 .summary-value {
-
   margin-top: 10px;
-
   font-size: 28px;
-
   font-weight: 700;
-
   color: #111827;
-
 }
 
+/* 收入：藍色 */
+.summary-card.income .summary-value {
+  color: #2563eb;
+}
 
-.summary-card.balance.negative
-.summary-value {
-
+/* 支出：紅色 */
+.summary-card.expense .summary-value {
   color: #dc2626;
+}
 
+/* 結餘：預設深色 */
+.summary-card.balance .summary-value {
+  color: #111827;
+}
+
+/* 結餘為負數：紅色 */
+.summary-card.balance.negative 
+.summary-value {
+  color: #dc2626;
 }
 
 
@@ -1801,7 +1809,7 @@ export default {
 
 .income-dot {
 
-  background: #16a34a;
+  background: #2563eb;
 
 }
 
@@ -1851,7 +1859,7 @@ export default {
 
 .income-fill {
 
-  background: #16a34a;
+  background: #2563eb;
 
 }
 
@@ -1940,7 +1948,7 @@ export default {
 
 .income-label {
 
-  color: #16a34a;
+  color: #2563eb;
 
 }
 
@@ -1979,7 +1987,7 @@ export default {
 
 .income-bar {
 
-  background: #16a34a;
+  background: #2563eb;
 
 }
 
@@ -2062,7 +2070,7 @@ export default {
 
 .transaction-amount.income {
 
-  color: #16a34a;
+  color: #2563eb;
 
 }
 

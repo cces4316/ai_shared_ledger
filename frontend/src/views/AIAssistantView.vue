@@ -1060,7 +1060,7 @@ export default {
 .summary-item.income
 .summary-value {
 
-  color: #16a34a;
+  color: #2563eb;
 
 }
 

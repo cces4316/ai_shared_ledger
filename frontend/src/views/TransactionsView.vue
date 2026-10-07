@@ -1569,7 +1569,7 @@ export default {
 
 .income {
 
-  color: #047857;
+  color: #2563eb;
 
 }
 
@@ -1583,7 +1583,7 @@ export default {
 
 .balance {
 
-  color: #2563eb;
+  color: rgb(5, 5, 5);
 
 }
 

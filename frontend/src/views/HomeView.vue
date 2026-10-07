@@ -138,20 +138,6 @@
 
           <section class="summary-grid">
 
-            <!-- 本月支出 -->
-            <div class="summary-card">
-
-              <div class="summary-label">
-                本月支出
-              </div>
-
-              <div class="summary-value expense">
-                ${{ formatAmount(monthlyExpense) }}
-              </div>
-
-            </div>
-
-
             <!-- 本月收入 -->
             <div class="summary-card">
 
@@ -165,6 +151,18 @@
 
             </div>
 
+            <!-- 本月支出 -->
+            <div class="summary-card">
+
+              <div class="summary-label">
+                本月支出
+              </div>
+
+              <div class="summary-value expense">
+                ${{ formatAmount(monthlyExpense) }}
+              </div>
+
+            </div>
 
             <!-- 本月結餘 -->
             <div class="summary-card">
@@ -1867,12 +1865,12 @@ export default {
 
 
 .income {
-  color: #047857;
+  color: #2563eb;
 }
 
 
 .balance {
-  color: #2563eb;
+  color: rgb(5, 5, 5);
 }
 
 
